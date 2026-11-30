@@ -14,8 +14,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 4400;
 
 // 배포되는 것과 같은 범위만 서빙한다(.github/workflows/pages.yml 의 복사 목록과 맞춘다).
-const PUBLIC = [/^\/(index|about|shop|status|admin|404)\.html$/, /^\/assets\/[\w./-]+$/];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+const PUBLIC = [/^\/(index|about|shop|status|admin|404)\.html$/, /^\/assets\/[\w./-]+$/, /^\/share\/[\w./-]+$/];
+const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 // 없는 주소 — GitHub Pages 처럼 404.html 을 보여 준다
 async function notFound(res) {
@@ -31,6 +31,9 @@ const server = http.createServer(async (req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { return send(res, 400, 'Bad request', 'text/plain'); }
   if (p === '/') p = '/index.html';
+  // 주소만 아는 사람이 보는 문서(share/<이름>/) — GitHub Pages 처럼 폴더 주소는 그 안의 index.html, 끝 / 가 없으면 붙여 보낸다
+  if (/^\/share\/[\w-]+$/.test(p)) { res.writeHead(301, { Location: `${p}/` }); return res.end(); }
+  if (/^\/share\/[\w/-]+\/$/.test(p)) p += 'index.html';
   if (p.includes('..') || !PUBLIC.some((re) => re.test(p))) return notFound(res);
   try {
     send(res, 200, await readFile(path.join(ROOT, p)), TYPES[path.extname(p)] || 'application/octet-stream');

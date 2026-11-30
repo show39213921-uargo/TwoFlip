@@ -26,6 +26,28 @@ test('모든 맨 위 페이지를 로컬 서버가 보여 준다', () => {
   for (const p of pages) assert.ok(names.includes(p.replace(/\.html$/, '')), `dev/server.js 에 ${p} 없음`);
 });
 
+// share/<이름>/ — 메뉴에 걸지 않고 주소로만 여는 문서. 폴더마다 index.html 이 있고, 검색에 안 잡히게 표시하고,
+// 그림은 폴더 안 상대 경로로만 부른다(폴더째 옮겨도 열리게). 배포 복사 목록 · 로컬 서버 공개 목록에도 있어야 한다.
+const shares = readdirSync('share', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+
+test('share 폴더가 배포 복사 목록과 로컬 서버 공개 목록에 있다', () => {
+  assert.match(yml, /cp -r share _site\//);
+  assert.ok(server.includes('/^\\/share\\/[\\w./-]+$/'), 'dev/server.js 의 PUBLIC 에 share 없음');
+});
+
+for (const name of shares) {
+  test(`share/${name} — 주소에 쓸 수 있는 이름 · index.html · 검색 제외 · 폴더 안 파일만`, () => {
+    assert.match(name, /^[a-z0-9-]+$/);
+    const html = readFileSync(`share/${name}/index.html`, 'utf8');
+    assert.match(html, /<meta name="robots" content="noindex/);
+    const refs = [...html.matchAll(/(?:src|data-plan|data-pers)="([^"]+)"/g)].map((m) => m[1]);
+    for (const r of refs) {
+      assert.doesNotMatch(r, /^(?:[a-z]+:|\/|\.\.)/, `${r} — 폴더 밖 주소`);
+      assert.doesNotThrow(() => readFileSync(`share/${name}/${r}`), `${r} 파일 없음`);
+    }
+  });
+}
+
 // 26차 U-3 — 고객 페이지 5개의 푸터 메뉴는 같은 넷 · 같은 순서. 지금 페이지만 aria-current="page", 404 는 경로가 / 로 시작하고 현재 표시 없음.
 const FOOTER = [['./', '신청하기'], ['about.html', '소개'], ['shop.html', '바로 구매'], ['status.html', '신청한 상품 확인하기']];
 const FOOTER_PAGES = { 'index.html': './', 'about.html': 'about.html', 'shop.html': 'shop.html', 'status.html': 'status.html', '404.html': null };

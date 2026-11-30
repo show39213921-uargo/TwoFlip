@@ -16,6 +16,16 @@
 - Actions 배포에서는 `CNAME` 파일이 필요 없다. 도메인은 Settings → Pages 에 저장돼 있다.
 - 도메인 탈취 방지: 계정 Settings → Pages → **Verified domains** 에서 `u-argo.com` 을 인증해 두면 좋다(TXT 레코드).
 
+## 주소로만 여는 문서 — `share/` (2026-11-30)
+
+`share/<이름>/index.html` 을 넣고 머지하면 `https://twoflip.u-argo.com/share/<이름>/` 으로 열린다.
+그림은 같은 폴더 안 상대 경로로 둔다. 사이트 메뉴에는 걸지 않고 `noindex` 를 넣어 검색에 안 잡히게 한다
+(`test/site-files.test.js` 가 확인). **레포가 public 이라 주소를 몰라도 파일은 GitHub 에서 보인다 — 개인정보는 넣지 않는다.**
+
+| 이름 | 내용 |
+|---|---|
+| `happyhouse` | LH 행복주택(서울삼전 · 강동천호 · 수서1 · 수서2) 신혼부부 비교 — 2026-11-19 공고 기준 |
+
 ## 백엔드 연결
 
 신청·미리보기 API 는 private 레포 `twoflip_backend`(PHP). **2026-10-14 연결:** `API_BASE_URL = 'https://wms.fivespace.kr/Testtwo/index.php'`.
