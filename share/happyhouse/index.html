@@ -1,0 +1,549 @@
+<!doctype html><html lang="ko"><head><meta charset=utf8><meta name="robots" content="noindex,nofollow"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>행복주택 신혼부부 비교</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 한 열 문서. 결론 두 장 → 비교표 → 돈 → 자격 → 일정 → 준비물 → 주의 */
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --fg:#18212c; --muted:#5a6676; --line:#dbe1e8;
+  --accent:#2a6a86; --accent-soft:#e2eef4; --pick:#fff7e8; --pick-line:#e9c98f; --warn:#9a4f12;
+  --display:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;
+  --body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --surface:#18202a; --fg:#e5eaf0; --muted:#98a4b3; --line:#2a3440;
+  --accent:#73b6d4; --accent-soft:#1b2d38; --pick:#2a2418; --pick-line:#6d5a32; --warn:#e3a066; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --surface:#18202a; --fg:#e5eaf0; --muted:#98a4b3; --line:#2a3440;
+  --accent:#73b6d4; --accent-soft:#1b2d38; --pick:#2a2418; --pick-line:#6d5a32; --warn:#e3a066; color-scheme:dark;}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.3;margin:0}
+h1{font-size:clamp(24px,4.4vw,32px);font-weight:700}
+h2{font-size:20px;font-weight:700;display:flex;align-items:baseline;gap:10px}
+h2 small{font-family:var(--body);font-size:13px;font-weight:400;color:var(--muted)}
+h3{font-size:16px;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+section{display:flex;flex-direction:column;gap:14px}
+
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--accent);font-weight:700}
+.deadline{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.deadline b{font-family:var(--display);font-size:18px}
+.deadline .tag{font-size:12px;color:var(--muted)}
+
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.pick{background:var(--pick);border:1px solid var(--pick-line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pick .why{font-size:13px;color:var(--muted)}
+.pick .name{font-family:var(--display);font-size:20px;font-weight:700}
+.pick ul{margin:0;padding-left:18px}
+.pick li{margin:2px 0}
+.note{font-size:13px;color:var(--muted)}
+
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap;background:var(--surface)}
+tbody tr:last-child td{border-bottom:0}
+.group td{background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;padding:8px 12px}
+.unit{font-weight:700;font-family:var(--display);white-space:nowrap}
+.loc{display:block;font-size:12px;color:var(--muted);font-weight:400;font-family:var(--body)}
+.star{color:var(--warn);font-weight:700}
+.sub{display:block;font-size:12px;color:var(--muted)}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.zero{background:var(--pick);color:var(--warn);border:1px solid var(--pick-line)}
+
+@media (max-width:720px){
+  .cmp thead{display:none}
+  .cmp tr{display:block;border-bottom:1px solid var(--line);padding:10px 14px}
+  .cmp tr.group{padding:0}
+  .cmp td{display:grid;grid-template-columns:96px 1fr;gap:10px;border:0;padding:3px 0}
+  .cmp td::before{content:attr(data-label);color:var(--muted);font-size:12px}
+  .cmp td.first{display:block;padding:4px 0 6px}
+  .cmp td.first::before{content:none}
+  .cmp .group td{display:block;padding:8px 14px}
+  .cmp .group td::before{content:none}
+}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card table{font-size:14px}
+.card td,.card th{padding:6px 0;border-bottom:1px solid var(--line)}
+.card th{font-weight:500;color:var(--muted);font-size:12px}
+.card tr:last-child td{border-bottom:0}
+ul.plain{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+ol.steps li{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+ol.steps li:last-child{border-bottom:0}
+ol.steps .when{font-weight:700;font-family:var(--display);font-variant-numeric:tabular-nums}
+ol.steps li.hot .when{color:var(--warn)}
+@media (max-width:520px){ol.steps li{grid-template-columns:1fr;gap:2px}}
+
+.check{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.check li{display:flex;gap:10px;align-items:flex-start}
+.check input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.check label{cursor:pointer}
+
+.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.plan .shot{all:unset;cursor:zoom-in;display:block;background:#fff;aspect-ratio:4/3;position:relative}
+.plan .shot img{width:100%;height:100%;object-fit:contain;display:block}
+.plan .shot:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.plan .shot .hint{position:absolute;right:8px;bottom:8px;font-size:11px;background:rgba(24,33,44,.72);color:#fff;padding:2px 8px;border-radius:999px}
+.plan .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.plan .kind{font-size:13px;font-weight:700;color:var(--accent)}
+.plan ul{margin:0;padding-left:18px;font-size:14px}
+.plan li{margin:2px 0}
+.plan .warnline{color:var(--warn);font-weight:700}
+.sep{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:8px 12px}
+
+.lb{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.86);display:flex;flex-direction:column;
+  padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));gap:10px}
+.lb-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#fff}
+.lb-bar .t{font-family:var(--display);font-weight:700;margin-right:auto}
+.lb-bar button{font:inherit;font-size:13px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}
+.lb-bar button[aria-pressed="true"]{background:#fff;color:#18212c}
+.lb-bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.lb-img{flex:1;min-height:0;overflow:auto;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.lb-img img{max-width:100%;max-height:100%;object-fit:contain}
+.lb-cap{color:#cfd6df;font-size:12px}
+
+footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:4px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">LH 행복주택 예비입주자 모집 · 신혼부부 기준 정리</span>
+  <h1>서울삼전 · 강동천호 · 수서1 · 수서2<br>어디로 넣을까</h1>
+  <p class="muted">2026년 11월 19일 공고를 신혼부부(예비신혼부부 포함) 입장에서 추렸어요. 전용 12평대(41·44형)와 11평대(36형) 8가지를 비교했어요.</p>
+  <div class="deadline">
+    <span class="tag">청약 신청</span>
+    <b class="num">11.30(월) 10:00 ~ 12.01(화) 17:00</b>
+    <span class="tag">LH 청약플러스 웹·앱 · 현장 접수 없음 · 한 집만 신청</span>
+  </div>
+</header>
+
+<section>
+  <h2>먼저 결론 <small>무엇을 더 중요하게 보느냐에 따라 둘 중 하나</small></h2>
+  <div class="picks">
+    <div class="pick">
+      <span class="why">넓은 집이 우선이면</span>
+      <span class="name">서울삼전 41형</span>
+      <ul>
+        <li>12평대 중 유일하게 <b>기존 대기 0명</b>이라 뽑히면 1~10번을 받아요</li>
+        <li>12평대 중 가장 싸요 <span class="num">(보증금 1억 2,040만 · 월 50.2만)</span></li>
+        <li>2015년 첫 입주라 처음 들어온 세대의 거주기간이 2025~2029년에 끝나요</li>
+        <li>구조는 작은 방 1개 + 거실 겸 큰 방이에요. 방 2개에 거실이 따로 있는 건 44A형이에요</li>
+        <li class="muted">이 형이 8호뿐이고, 40호짜리 작고 오래된 단지예요. 주차는 23대뿐이고 지하주차장이 없어요</li>
+      </ul>
+    </div>
+    <div class="pick">
+      <span class="why">빨리 들어가는 게 우선이면</span>
+      <span class="name">LH수서1 36A·36B형</span>
+      <ul>
+        <li>이 형이 <b>120호인데 대기는 4명</b>뿐이에요. 빈집이 나면 차례가 빨리 올 수 있어요</li>
+        <li>2023년 신축, 수서역세권이에요</li>
+        <li class="muted">전용 11평대예요. 청년 신청자와 한 번에 추첨해요</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">빈집이 언제 나올지는 공고에 없어요. 위 판단은 공고 숫자(호수·기존 대기 인원)로 계산한 추정이에요.</p>
+</section>
+
+<section>
+  <h2>8가지 비교 <small>신혼부부가 신청할 수 있는 전용 36㎡ 이상 전부</small></h2>
+  <div class="tbl-wrap">
+    <table class="cmp">
+      <thead><tr>
+        <th>단지 · 형</th><th>전용 (실내)</th><th>공급 (공용 포함)</th><th>이 형 호수</th><th>기존 대기 → 새 순번</th><th>보증금 / 월세</th><th>첫 입주</th>
+      </tr></thead>
+      <tbody>
+        <tr class="group"><td colspan="7">전용 12평대 · 41·44형 (신혼부부·한부모 전용)</td></tr>
+        <tr>
+          <td class="first"><span class="unit"><span class="star">★</span> 서울삼전 41</span><span class="loc">송파구 삼전동 · 40호 · 주차 23대(지하 없음)</span></td>
+          <td data-label="전용">41.39㎡ · <b>12.5평</b></td>
+          <td data-label="공급">62.9㎡ · 19.0평</td>
+          <td data-label="이 형 호수">8호</td>
+          <td data-label="대기 → 순번"><span class="chip zero">0명</span> → 1~10번</td>
+          <td data-label="보증금/월세">1억 2,040만 / 50.2만</td>
+          <td data-label="첫 입주">2015.08</td>
+        </tr>
+        <tr>
+          <td class="first"><span class="unit">LH수서1 44A</span><span class="loc">강남구 자곡동 · 830호 · 주차 417대</span></td>
+          <td data-label="전용">44.89㎡ · <b>13.6평</b></td>
+          <td data-label="공급">67.5㎡ · 20.4평</td>
+          <td data-label="이 형 호수">120호</td>
+          <td data-label="대기 → 순번"><span class="chip">33명</span> → 34~43번</td>
+          <td data-label="보증금/월세">1억 7,560만 / 61.5만</td>
+          <td data-label="첫 입주">2023.02</td>
+        </tr>
+        <tr>
+          <td class="first"><span class="unit">LH수서2 44C</span><span class="loc">강남구 자곡동 · 1,080호 · 주차 749대</span></td>
+          <td data-label="전용">44.66㎡ · <b>13.5평</b></td>
+          <td data-label="공급">66.9㎡ · 20.2평</td>
+          <td data-label="이 형 호수">24호</td>
+          <td data-label="대기 → 순번"><span class="chip">14명</span> → 15~19번</td>
+          <td data-label="보증금/월세">1억 7,000만 / 59.5만</td>
+          <td data-label="첫 입주">2024.04</td>
+        </tr>
+        <tr>
+          <td class="first"><span class="unit">LH수서2 44A</span><span class="loc">강남구 자곡동 · 1,080호 · 주차 749대</span></td>
+          <td data-label="전용">44.89㎡ · <b>13.6평</b></td>
+          <td data-label="공급">67.3㎡ · 20.3평</td>
+          <td data-label="이 형 호수">132호</td>
+          <td data-label="대기 → 순번"><span class="chip">42명</span> → 43~47번</td>
+          <td data-label="보증금/월세">1억 7,600만 / 61.6만</td>
+          <td data-label="첫 입주">2024.04</td>
+        </tr>
+        <tr class="group"><td colspan="7">전용 11평대 · 36형 (청년과 함께 추첨)</td></tr>
+        <tr>
+          <td class="first"><span class="unit">강동천호 36B</span><span class="loc">강동구 천호동 · 94호 · 주차 24대</span></td>
+          <td data-label="전용">36.33㎡ · <b>11.0평</b></td>
+          <td data-label="공급">66.2㎡ · 20.0평<span class="sub">복도·계단 비중이 커서 큼</span></td>
+          <td data-label="이 형 호수">7호</td>
+          <td data-label="대기 → 순번"><span class="chip zero">0명</span> → 1~10번</td>
+          <td data-label="보증금/월세">1억 2,040만 / 45.2만</td>
+          <td data-label="첫 입주">2025.02</td>
+        </tr>
+        <tr>
+          <td class="first"><span class="unit"><span class="star">★</span> LH수서1 36A·36B</span><span class="loc">강남구 자곡동 · 830호 · 주차 417대</span></td>
+          <td data-label="전용">36.84 · 36.60㎡ · <b>11.1평</b></td>
+          <td data-label="공급">55.8 · 55.2㎡ · 16.9평</td>
+          <td data-label="이 형 호수">120호</td>
+          <td data-label="대기 → 순번"><span class="chip">4명</span> → 5~34번</td>
+          <td data-label="보증금/월세">1억 4,040만 / 49.1만</td>
+          <td data-label="첫 입주">2023.02</td>
+        </tr>
+        <tr>
+          <td class="first"><span class="unit">LH수서2 36A</span><span class="loc">강남구 자곡동 · 1,080호 · 주차 749대</span></td>
+          <td data-label="전용">36.84㎡ · <b>11.1평</b></td>
+          <td data-label="공급">55.2㎡ · 16.7평</td>
+          <td data-label="이 형 호수">346호</td>
+          <td data-label="대기 → 순번"><span class="chip">17명</span> → 18~87번</td>
+          <td data-label="보증금/월세">1억 4,440만 / 50.5만</td>
+          <td data-label="첫 입주">2024.04</td>
+        </tr>
+        <tr>
+          <td class="first"><span class="unit">LH수서2 36B</span><span class="loc">강남구 자곡동 · 1,080호 · 주차 749대</span></td>
+          <td data-label="전용">36.60㎡ · <b>11.1평</b></td>
+          <td data-label="공급">54.8㎡ · 16.6평</td>
+          <td data-label="이 형 호수">58호</td>
+          <td data-label="대기 → 순번"><span class="chip">5명</span> → 6~25번</td>
+          <td data-label="보증금/월세">1억 4,200만 / 49.7만</td>
+          <td data-label="첫 입주">2024.04</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="plain note">
+    <li><b>전용</b>은 현관 안쪽 실제 면적이고, <b>공급</b>은 전용에 계단·복도 같은 공용 면적을 더한 값이에요. 1평은 3.3058㎡로 계산했어요.</li>
+    <li><b>새 순번</b>: 이번에 뽑힌 사람은 기존 대기자 뒤로 순번을 받아요. 36형 순번은 청년 신청자와 합친 숫자예요.</li>
+    <li>보증금·월세는 공고일 기준이에요. 실제 계약 때는 매년 4월에 바뀐 금액이 적용돼요.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>평면도 <small>그림을 누르면 크게 보고, 입체 그림(투시도)도 볼 수 있어요</small></h2>
+  <div class="plans">
+    <div class="sep">전용 12평대 · 41·44형</div>
+
+    <article class="plan">
+      <button class="shot" type="button" data-title="서울삼전 41형" data-plan="plans/samjeon41_plan.jpg" data-pers="">
+        <img src="plans/samjeon41_plan.jpg" alt="서울삼전 41형 평면도와 입체 그림" loading="lazy"><span class="hint">크게 보기</span>
+      </button>
+      <div class="body">
+        <h3>서울삼전 41형</h3>
+        <span class="kind">작은 방 1 + 거실 겸 큰 방</span>
+        <ul>
+          <li>현관 옆에 작은 방(7.9㎡, 약 2.4평)이 있어요</li>
+          <li>안쪽으로 주방·식당(12.3㎡) → 거실 겸 침실(16.5㎡, 약 5평) → 발코니 순서예요</li>
+          <li>욕실 1개, 발코니 7.5㎡. 집 폭이 5.1m인 길쭉한 구조예요</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="plan">
+      <button class="shot" type="button" data-title="LH수서1 44A형" data-plan="plans/suseo1_44A_plan.jpg" data-pers="plans/suseo1_44A_pers.jpg">
+        <img src="plans/suseo1_44A_plan.jpg" alt="LH수서1 44A형 평면도" loading="lazy"><span class="hint">크게 보기 · 입체</span>
+      </button>
+      <div class="body">
+        <h3>LH수서1 44A형</h3>
+        <span class="kind">방 2 + 거실 + 주방 (투룸)</span>
+        <ul>
+          <li>안방 약 2.8×4.0m, 작은방 약 2.8×2.7m예요</li>
+          <li>ㄱ자 주방과 거실이 한 공간으로 이어져 있어요</li>
+          <li>욕실 1개. 발코니는 깊이 1.5m이고 실외기실이 있어요. 집 크기는 약 6.0×8.6m예요</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="plan">
+      <button class="shot" type="button" data-title="LH수서2 44C형 (복층)" data-plan="plans/suseo2_44C_plan.jpg" data-pers="plans/suseo2_44C_pers.jpg">
+        <img src="plans/suseo2_44C_plan.jpg" alt="LH수서2 44C형 복층 평면도" loading="lazy"><span class="hint">크게 보기 · 입체</span>
+      </button>
+      <div class="body">
+        <h3>LH수서2 44C형</h3>
+        <span class="kind">복층 · 방 2 + 거실</span>
+        <ul>
+          <li class="warnline">두 개 층으로 된 복층이에요. 집 안에 계단이 있어요</li>
+          <li>아래층: 현관, 주방, 침실(약 2.9×2.9m), 욕실, 계단 밑 창고</li>
+          <li>위층: 거실, 침실(약 2.9×2.9m). 거실 일부는 아래층까지 뚫려 있어요</li>
+          <li>발코니가 위아래 합쳐 5곳이에요. 짐 옮기기나 아이 키우기엔 계단을 고려해야 해요</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="plan">
+      <button class="shot" type="button" data-title="LH수서2 44A형" data-plan="plans/suseo2_44A_plan.jpg" data-pers="plans/suseo2_44A_pers.jpg">
+        <img src="plans/suseo2_44A_plan.jpg" alt="LH수서2 44A형 평면도" loading="lazy"><span class="hint">크게 보기 · 입체</span>
+      </button>
+      <div class="body">
+        <h3>LH수서2 44A형</h3>
+        <span class="kind">방 2 + 거실 + 주방 (투룸)</span>
+        <ul>
+          <li>LH수서1 44A형과 치수까지 같은 구조예요</li>
+          <li>안방 약 2.8×4.0m, 작은방 약 2.8×2.7m, ㄱ자 주방과 이어진 거실</li>
+          <li>욕실 1개, 발코니 깊이 1.5m, 실외기실이 있어요</li>
+        </ul>
+      </div>
+    </article>
+
+    <div class="sep">전용 11평대 · 36형</div>
+
+    <article class="plan">
+      <button class="shot" type="button" data-title="강동천호 36B형" data-plan="plans/cheonho36B_plan.jpg" data-pers="plans/cheonho36B_pers.jpg">
+        <img src="plans/cheonho36B_plan.jpg" alt="강동천호 36B형 평면도" loading="lazy"><span class="hint">크게 보기 · 입체</span>
+      </button>
+      <div class="body">
+        <h3>강동천호 36B형</h3>
+        <span class="kind">방 1 + 거실 + 주방 + 작은 공간</span>
+        <ul>
+          <li>거실과 침실(깊이 약 3.7m)이 나란히 발코니 쪽을 봐요</li>
+          <li>침실 뒤에 깊이 1.35m짜리 작은 공간이 있어요. 도면에 이름은 없고 드레스룸 정도 크기예요</li>
+          <li>현관 옆에 주방·식당과 욕실이 있어요. 집 크기는 약 6.0×7.1m예요</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="plan">
+      <button class="shot" type="button" data-title="LH수서1 36A·36B형" data-plan="plans/suseo1_36AB_plan.jpg" data-pers="plans/suseo1_36AB_pers.jpg">
+        <img src="plans/suseo1_36AB_plan.jpg" alt="LH수서1 36A·36B형 평면도" loading="lazy"><span class="hint">크게 보기 · 입체</span>
+      </button>
+      <div class="body">
+        <h3>LH수서1 36A·36B형</h3>
+        <span class="kind">방 1 + 거실 + 주방 · 팬트리 · 드레스룸</span>
+        <ul>
+          <li>침실 약 2.6×3.3m, 거실 폭 약 3.4m예요</li>
+          <li>침실 옆에 드레스룸, 주방 옆에 팬트리(수납장)가 있어요</li>
+          <li>LH가 36A·B를 그림 한 장으로 올렸어요. 이 그림은 수서2 36B와 같은 구조라서 A형은 조금 다를 수 있어요</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="plan">
+      <button class="shot" type="button" data-title="LH수서2 36A형" data-plan="plans/suseo2_36A_plan.jpg" data-pers="plans/suseo2_36A_pers.jpg">
+        <img src="plans/suseo2_36A_plan.jpg" alt="LH수서2 36A형 평면도" loading="lazy"><span class="hint">크게 보기 · 입체</span>
+      </button>
+      <div class="body">
+        <h3>LH수서2 36A형</h3>
+        <span class="kind">작은 방 1 + 거실 겸 큰 방</span>
+        <ul>
+          <li>현관 옆에 작은 방(약 2.5×3.1m)이 있어요</li>
+          <li>가운데 일자 주방, 안쪽에 거실 겸 침실(약 4.9×3.7m)이 있고 미닫이로 나뉘어요</li>
+          <li>폭 4.9m, 길이 8.6m의 좁고 긴 집이에요. 서울삼전 41형과 배치가 비슷해요</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="plan">
+      <button class="shot" type="button" data-title="LH수서2 36B형" data-plan="plans/suseo2_36B_plan.jpg" data-pers="plans/suseo2_36B_pers.jpg">
+        <img src="plans/suseo2_36B_plan.jpg" alt="LH수서2 36B형 평면도" loading="lazy"><span class="hint">크게 보기 · 입체</span>
+      </button>
+      <div class="body">
+        <h3>LH수서2 36B형</h3>
+        <span class="kind">방 1 + 거실 + 주방 · 팬트리 · 드레스룸</span>
+        <ul>
+          <li>침실 약 2.6×3.3m, 거실 폭 약 3.4m예요</li>
+          <li>침실 옆에 드레스룸, 주방 옆에 팬트리가 있어요</li>
+          <li>36형 중 방과 거실이 가장 또렷하게 나뉜 구조예요. 집 크기는 약 5.9×7.1m예요</li>
+        </ul>
+      </div>
+    </article>
+  </div>
+  <p class="note">평면도와 입체 그림은 이해를 돕기 위한 그림이라 실제 집과 다를 수 있어요. 치수는 도면에 적힌 벽 중심 기준이라 실제 안쪽 크기는 조금 작아요.</p>
+</section>
+
+<section>
+  <h2>보증금과 월세는 조절할 수 있어요 <small>100만원 단위 · 신혼부부 금액</small></h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>단지 · 형</th><th>기본</th><th>보증금 최대로 올리면</th><th>보증금 최대로 내리면</th><th>계약금(5%)</th></tr></thead>
+      <tbody>
+        <tr><td class="unit">서울삼전 41</td><td>1억 2,040만 / 50.2만</td><td>1억 8,040만 / 20.2만</td><td>1,940만 / 79.6만</td><td>602만</td></tr>
+        <tr><td class="unit">LH수서1 44A</td><td>1억 7,560만 / 61.5만</td><td>2억 4,860만 / 25.0만</td><td>2,560만 / 105.2만</td><td>878만</td></tr>
+        <tr><td class="unit">LH수서2 44C</td><td>1억 7,000만 / 59.5만</td><td>2억 4,100만 / 24.0만</td><td>2,500만 / 101.8만</td><td>850만</td></tr>
+        <tr><td class="unit">LH수서2 44A</td><td>1억 7,600만 / 61.6만</td><td>2억 4,900만 / 25.1만</td><td>2,600만 / 105.4만</td><td>880만</td></tr>
+        <tr><td class="unit">강동천호 36B</td><td>1억 2,040만 / 45.2만</td><td>1억 7,440만 / 18.2만</td><td>1,840만 / 74.9만</td><td>602만</td></tr>
+        <tr><td class="unit">LH수서1 36A·36B</td><td>1억 4,040만 / 49.1만</td><td>1억 9,840만 / 20.1만</td><td>2,040만 / 84.1만</td><td>702만</td></tr>
+        <tr><td class="unit">LH수서2 36A</td><td>1억 4,440만 / 50.5만</td><td>2억 440만 / 20.5만</td><td>2,140만 / 86.4만</td><td>722만</td></tr>
+        <tr><td class="unit">LH수서2 36B</td><td>1억 4,200만 / 49.7만</td><td>2억 100만 / 20.2만</td><td>2,100만 / 85.0만</td><td>710만</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">보증금을 올리면 연 6%, 내리면 연 3.5%로 월세가 바뀌어요. 두 끝 사이에서 원하는 만큼 고를 수 있어요.</p>
+</section>
+
+<section>
+  <h2>우리가 신청할 수 있는지</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>누가</h3>
+      <ul class="plain">
+        <li>혼인한 지 7년 이내인 부부</li>
+        <li><b>예비신혼부부</b>도 돼요. 입주 전까지 혼인 사실을 증명하면 돼요</li>
+        <li>만 2세 미만 자녀가 있으면 모집 인원의 30%를 먼저 배정받아요</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>집</h3>
+      <ul class="plain">
+        <li>공고일(11.19)부터 입주할 때까지 <b>둘 다, 그리고 같이 살 세대원 모두</b> 집·분양권이 없어야 해요</li>
+        <li>1순위: 둘 중 한 명이 서울이나 연접 지역(의정부·남양주·구리·하남·성남·과천·안양·광명·부천·김포·고양·양주·인천)에 살거나 직장이 있으면 돼요. 이번엔 1순위만 뽑아요</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>소득 (둘 합산, 세전 월평균)</h3>
+      <table>
+        <thead><tr><th>가구원</th><th>외벌이</th><th>맞벌이</th></tr></thead>
+        <tbody>
+          <tr><td>2인</td><td><b>645.3만</b> 이하</td><td><b>762.6만</b> 이하</td></tr>
+          <tr><td>3인</td><td>816.8만 이하</td><td>980.2만 이하</td></tr>
+          <tr><td>4인</td><td>880.2만 이하</td><td>1,056.3만 이하</td></tr>
+        </tbody>
+      </table>
+      <p class="note">2023.3.28 이후 낳은 자녀가 있으면 기준이 올라가요.</p>
+    </div>
+    <div class="card">
+      <h3>자산 · 청약통장</h3>
+      <ul class="plain">
+        <li>총자산 <b>3억 4,500만원</b> 이하 (예금·전세보증금 등을 더하고 대출은 빼요)</li>
+        <li>자동차 <b>4,542만원</b> 이하</li>
+        <li>청약통장은 둘 중 한 명이 <b>입주 전까지만</b> 가입하면 돼요</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <h3>예비신혼부부라면 꼭 알아둘 것</h3>
+    <ul class="plain">
+      <li>둘 중 한 명을 <b>대표신청자</b>로 정해서 신청해요. 나중에 계약자가 되고, 신청한 뒤에는 바꿀 수 없어요.</li>
+      <li>신청할 때 적은 예비배우자와 실제 혼인 상대가 다르면 당첨이 취소돼요.</li>
+      <li>소득·자산·무주택은 <b>결혼해서 이룰 세대</b>를 기준으로 봐요.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>일정</h2>
+  <ol class="steps">
+    <li class="hot"><span class="when">11.30 ~ 12.01</span><span>청약 신청. 첫날 10:00에 열리고 마지막 날 17:00에 닫혀요. 그 사이엔 24시간 신청할 수 있어요.</span></li>
+    <li><span class="when">12.04 (금)</span><span>17:00 이후 서류제출 대상자를 발표해요. 청약플러스 → 청약결과확인에서 확인해요.</span></li>
+    <li class="hot"><span class="when">12.07 ~ 12.11</span><span>서류 제출. 온라인 업로드나 MyMy서비스(행정정보 자동 제출)를 쓰거나, 등기우편으로 보내요. 기한을 넘기면 탈락이에요.</span></li>
+    <li><span class="when">2027.03.26 (금)</span><span>17:00 이후 당첨자와 예비 순번을 발표해요.</span></li>
+    <li><span class="when">그 뒤</span><span>빈집이 나면 순번대로 개별 연락이 와요. 연락처가 바뀌면 꼭 LH에 알려야 해요.</span></li>
+  </ol>
+</section>
+
+<section>
+  <h2>신청 전에 준비할 것</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>11.30 전에</h3>
+      <ul class="check">
+        <li><input type="checkbox" id="c1"><label for="c1">대표신청자를 누구로 할지 정하기</label></li>
+        <li><input type="checkbox" id="c2"><label for="c2">단지·형을 <b>하나만</b> 고르기 (두 개 넣으면 둘 다 무효)</label></li>
+        <li><input type="checkbox" id="c3"><label for="c3">개인용 공동인증서(또는 금융인증서·간편인증) 발급. 앱으로 할 거면 PC에서 휴대폰으로 미리 복사</label></li>
+        <li><input type="checkbox" id="c4"><label for="c4">둘 소득 합과 자산이 기준 안인지 확인</label></li>
+        <li><input type="checkbox" id="c5"><label for="c5">둘 다 집·분양권 없는지 확인</label></li>
+        <li><input type="checkbox" id="c6"><label for="c6">LH 청약플러스 「청약연습하기」 한 번 해보기</label></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>서류 대상자가 되면 (11.19 이후 발급분만)</h3>
+      <ul class="plain">
+        <li>개인정보·금융정보 제공 동의서 (세대원 전원 전자서명)</li>
+        <li>자산보유 사실확인서 · 예비입주자 중복선정 불가 확인서</li>
+        <li>주민등록표등본 상세 (둘 다)</li>
+        <li>가족관계증명서 상세 (각각)</li>
+        <li>예비신혼부부 신청 확인서 · 세대구성 확인서 · 예비배우자 신분증 사본</li>
+        <li>입주 전까지: 혼인관계증명서 상세 · 청약통장 사본</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>헷갈리기 쉬운 것</h2>
+  <ul class="plain">
+    <li>이번 모집은 <b>예비입주자</b>예요. 지금 빈집이 있는 게 아니라, 빈집이 생기면 순번대로 들어가는 대기 명단이에요. 입주까지 시간이 꽤 걸릴 수 있어요.</li>
+    <li>계약은 2년마다 갱신해요. 최대 거주 기간은 자녀가 없으면 10년, 자녀가 1명 이상이면 14년이에요. 나중에 분양으로 바뀌지 않는 임대주택이에요.</li>
+    <li>주차 대수가 세대 수보다 적은 단지가 있어요(서울삼전 40호에 23대, 강동천호 94호에 24대). 차가 있으면 주차가 안 될 수 있어요.</li>
+    <li>다른 행복주택·국민임대 같은 공공임대 예비자로 이미 올라 있으면, 이번에 뽑히는 순간 기존 자리는 없어져요.</li>
+    <li>신청 때 입력한 내용으로 당첨 여부가 정해져요. 잘못 입력하면 나중에 취소될 수 있어요.</li>
+  </ul>
+</section>
+
+<footer>
+  <span>출처: LH 「서울삼전, 강동천호, LH수서1, LH수서2 행복주택 예비입주자 모집공고」 (입주자모집공고일 2026.11.19). 원문은 LH 청약플러스(apply.lh.or.kr)에서 볼 수 있어요.</span>
+  <span>평면도·입체 그림: LH 청약플러스 같은 공고 페이지의 「주택형 안내」 이미지.</span>
+  <span>금액은 공고일 기준이고, 순번·빈집 전망은 공고 숫자로 계산한 추정이에요. 신청 전에 원문으로 한 번 더 확인하세요.</span>
+</footer>
+
+</div>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lb-t">
+  <div class="lb-bar">
+    <span class="t" id="lb-t"></span>
+    <button type="button" id="lb-plan" aria-pressed="true">평면도</button>
+    <button type="button" id="lb-pers" aria-pressed="false">입체 그림</button>
+    <button type="button" id="lb-close">닫기</button>
+  </div>
+  <div class="lb-img"><img id="lb-img" alt=""></div>
+  <span class="lb-cap">그림은 이해를 돕기 위한 것이라 실제와 다를 수 있어요 · 출처 LH 청약플러스</span>
+</div>
+
+<script>
+(function(){
+  var lb=document.getElementById('lb'), img=document.getElementById('lb-img'), t=document.getElementById('lb-t');
+  var bPlan=document.getElementById('lb-plan'), bPers=document.getElementById('lb-pers'), bClose=document.getElementById('lb-close');
+  var cur=null, opener=null;
+  function show(which){
+    var src = which==='pers' ? cur.pers : cur.plan;
+    img.src=src; img.alt=cur.title+(which==='pers'?' 입체 그림':' 평면도');
+    bPlan.setAttribute('aria-pressed', which!=='pers'); bPers.setAttribute('aria-pressed', which==='pers');
+  }
+  document.querySelectorAll('.plan .shot').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      opener=btn;
+      cur={title:btn.dataset.title, plan:btn.dataset.plan, pers:btn.dataset.pers};
+      t.textContent=cur.title; bPers.hidden=!cur.pers;
+      show('plan'); lb.hidden=false; document.body.style.overflow='hidden'; bClose.focus();
+    });
+  });
+  function close(){ lb.hidden=true; document.body.style.overflow=''; if(opener) opener.focus(); }
+  bPlan.addEventListener('click', function(){ show('plan'); });
+  bPers.addEventListener('click', function(){ show('pers'); });
+  bClose.addEventListener('click', close);
+  lb.addEventListener('click', function(e){ if(e.target===lb) close(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !lb.hidden) close(); });
+})();
+</script>
+
+</body></html>
