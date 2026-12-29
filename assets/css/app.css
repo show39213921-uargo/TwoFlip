@@ -112,11 +112,6 @@ a { color: inherit; }
 
 /* ── 히어로 ─────────────────────────────────────────── */
 .hero { background: var(--hero-bg); color: var(--hero-ink); padding: 72px 0 88px; overflow: hidden; position: relative; }
-.hero::after {
-  content: ""; position: absolute; inset: auto -20% -60% 40%; height: 120%;
-  background: radial-gradient(closest-side, rgba(200, 240, 74, .16), transparent 70%);
-  pointer-events: none;
-}
 .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: var(--sp-12); align-items: center; position: relative; z-index: 1; }
 .eyebrow {
   display: inline-block; margin: 0 0 var(--sp-4); font-size: var(--fs-body); font-weight: 700; letter-spacing: .02em;
@@ -161,18 +156,18 @@ a { color: inherit; }
 .fieldset-note { margin: -4px 0 var(--sp-3); }
 
 .flow-card {
-  background: linear-gradient(180deg, #17191e, #121418); border: 1px solid #262930;
-  border-radius: var(--radius-lg); padding: var(--sp-6); box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  background: var(--hero-surface); border: 1px solid var(--hero-line);
+  border-radius: var(--radius-lg); padding: var(--sp-6);
 }
 .flow-row { display: flex; gap: var(--sp-4); align-items: flex-start; }
 .flow-dot {
   flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  font-size: var(--fs-body); font-weight: 800; background: #24272e; color: var(--hero-ink-2);
+  font-size: var(--fs-body); font-weight: 800; background: var(--hero-line); color: var(--hero-ink);
 }
 .flow-row.is-done .flow-dot { background: var(--lime); color: var(--on-lime); }
 .flow-k { margin: 2px 0 0; font-weight: 700; font-size: var(--fs-body); }
 .flow-v { margin: 2px 0 0; color: var(--hero-ink-2); font-size: var(--fs-body); }
-.flow-line { width: 2px; height: 22px; margin: 6px 0 6px var(--sp-4); background: repeating-linear-gradient(#3a3e47 0 4px, transparent 4px 8px); }
+.flow-line { width: 2px; height: 22px; margin: 6px 0 6px var(--sp-4); background: repeating-linear-gradient(color-mix(in srgb, var(--hero-ink-2) 30%, transparent) 0 4px, transparent 4px 8px); }
 
 /* ── 버튼 ───────────────────────────────────────────── */
 .btn {
@@ -256,8 +251,9 @@ a { color: inherit; }
 /* 사이즈 · 이름 한 줄 — 칸이 9rem 아래로 줄면(큰 글자) 한 줄에 하나 */
 .row-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); column-gap: var(--sp-3); }
 .label-note { font-weight: 500; color: var(--ink-3); }
-.memo-more { margin: -2px 0 var(--sp-3); }
-.memo-more summary { display: inline-flex; align-items: center; min-height: 40px; color: var(--ink-3); font-size: var(--fs-body); cursor: pointer; list-style: none; }
+/* 누르는 곳 44px(가이드 §1) — 늘어난 만큼 바깥 여백을 줄여 신청 버튼이 첫 화면 아래로 밀리지 않게 */
+.memo-more { margin: -4px 0 var(--sp-2); }
+.memo-more summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-3); font-size: var(--fs-body); cursor: pointer; list-style: none; }
 .memo-more summary::-webkit-details-marker { display: none; }
 .memo-more[open] summary { color: var(--ink-2); }
 .apply-note { margin: var(--sp-4) 0 0; color: var(--hero-ink-2); font-size: var(--fs-body); }
