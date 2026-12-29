@@ -32,6 +32,7 @@
   <script type="module" src="assets/js/shop.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#top">본문으로 바로가기</a>
   <!-- 처음 진입 스플래시 — 가운데 TWOFLIP 이 헤더 로고 자리로 옮겨 간다(splash.js). JS 가 안 돌아도 1.5초 뒤 CSS 로 사라진다 -->
   <div class="splash" id="splash" aria-hidden="true">
     <img class="splash-art" src="assets/img/twoflip-splash.svg" alt="">
@@ -57,7 +58,7 @@
     </div>
   </div>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <!-- 바로 구매 — 저희가 먼저 확보해 둔 상품(shop.js). 신청(index.html)과 다른 페이지(10-14 재영 결정) -->
     <section class="page-hero">
       <div class="wrap">

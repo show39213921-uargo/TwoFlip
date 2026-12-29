@@ -34,6 +34,7 @@
   <script type="module" src="assets/js/cases.js"></script>
 </head>
 <body class="page-low">
+  <a class="skip-link" href="#top">본문으로 바로가기</a>
   <!-- 처음 진입 스플래시 — 가운데 TWOFLIP 이 헤더 로고 자리로 옮겨 간다(splash.js). JS 가 안 돌아도 1.5초 뒤 CSS 로 사라진다 -->
   <div class="splash" id="splash" aria-hidden="true">
     <img class="splash-art" src="assets/img/twoflip-splash.svg" alt="">
@@ -43,11 +44,11 @@
       <a class="logo" href="#top" aria-label="TWOFLIP 처음으로">
         <img class="logo-word" src="assets/img/twoflip-logo-white.svg" alt="TWOFLIP" width="500" height="80">
       </a>
-      <!-- 메뉴 셋(개편 A-1) — 지금 페이지는 aria-current(소개·바로 구매는 밑줄, 신청하기는 테두리) -->
+      <!-- 메뉴 셋(개편 A-1) — 지금 페이지는 aria-current(소개·바로 구매는 밑줄, 신청하기는 연두 테두리). 연두 바탕은 신청서 버튼 하나만 -->
       <nav class="header-nav" aria-label="메뉴">
         <a class="nav-link" href="about.html">소개</a>
         <a class="nav-link" href="shop.html">바로 구매</a>
-        <a class="header-cta" href="#apply" aria-current="page">신청하기</a>
+        <a class="header-cta is-secondary" href="#apply" aria-current="page">신청하기</a>
       </nav>
     </div>
   </header>
@@ -59,7 +60,7 @@
     </div>
   </div>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <!-- 첫 페이지 = 하는 페이지(개편 A-1) — 히어로 안에 신청서를 바로 둔다. 375px 첫 화면에서 스크롤 없이 링크를 붙여 넣는다.
          진행 순서 · 안내 줄은 소개 페이지(about.html)로 옮겼다. 폼 아래에는 가격 안내 한 줄만 -->
     <section class="hero hero-apply" id="apply">
@@ -192,15 +193,17 @@
             </div>
           </div>
 
-          <!-- 3단계 P3 — 버튼 바로 아래 약속 한 줄(지금 하는 일만 · 새 약속 금지, 가이드 §6). 항목 사이 점은 CSS(13차 QA U-2 — 줄 끝 · 줄 머리에 점 없음) -->
+          <!-- 3단계 P3 — 버튼 바로 아래 약속 한 줄(지금 하는 일만 · 새 약속 금지, 가이드 §6). 항목 사이 점은 CSS(13차 QA U-2 — 줄 끝 · 줄 머리에 점 없음).
+               옆에 단계 카드가 서는 폭(881 이상)에서는 같은 내용이라 숨긴다 -->
           <p class="apply-note apply-promise"><span>공식몰 · 매장 · 해외 직접 확인</span> <span>찾으면 연락</span> <span>가격 보고 결정</span></p>
           <a class="hero-more" href="about.html">처음이세요? 이용 방법 보기 →</a>
         </div>
 
-        <div class="hero-visual" aria-hidden="true">
+        <!-- 단계 카드 — 넓은 화면(881 이상)에만. 그때는 약속 한 줄이 숨으므로 이 카드를 화면 낭독기도 읽는다(번호 · 선만 꾸밈) -->
+        <div class="hero-visual">
           <div class="flow-card">
             <div class="flow-row">
-              <span class="flow-dot">1</span>
+              <span class="flow-dot" aria-hidden="true">1</span>
               <div>
                 <p class="flow-k">링크 붙여넣기</p>
                 <p class="flow-v mono">kream.co.kr/products/…</p>
@@ -208,15 +211,15 @@
             </div>
             <div class="flow-line"></div>
             <div class="flow-row">
-              <span class="flow-dot">2</span>
+              <span class="flow-dot" aria-hidden="true">2</span>
               <div>
-                <p class="flow-k">공식몰 · 매장에서 찾기</p>
+                <p class="flow-k">공식몰 · 매장 · 해외에서 찾기</p>
                 <p class="flow-v">재고 있는 곳을 직접 확인해요</p>
               </div>
             </div>
             <div class="flow-line"></div>
             <div class="flow-row is-done">
-              <span class="flow-dot">✓</span>
+              <span class="flow-dot" aria-hidden="true">✓</span>
               <div>
                 <p class="flow-k">찾으면 연락</p>
                 <p class="flow-v">가격을 보고 결정하시면 돼요</p>

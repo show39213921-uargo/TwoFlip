@@ -76,3 +76,34 @@ for (const [page, self] of Object.entries(FOOTER_PAGES)) {
     assert.deepEqual(links.filter((l) => l.current).map((l) => l.href), self ? [self] : []);
   });
 }
+
+// 본문으로 바로가기(가이드 §9) — 고객 페이지 5개 모두 body 의 첫 요소이고, 가리키는 main 이 초점을 받을 수 있어야 한다.
+for (const page of Object.keys(FOOTER_PAGES)) {
+  test(`${page} 첫 요소가 본문 바로가기 링크다`, () => {
+    const html = readFileSync(page, 'utf8');
+    assert.match(html, /<body[^>]*>\s*<a class="skip-link" href="#top">본문으로 바로가기<\/a>/);
+    assert.match(html, /<main id="top" tabindex="-1">/);
+    assert.equal(html.match(/id="top"/g).length, 1);
+  });
+
+  // 연두 바탕은 화면의 주 버튼 하나만 — 헤더 「신청하기」는 테두리 버튼(가이드 §6 · §7)
+  test(`${page} 헤더 「신청하기」는 테두리 버튼이다`, () => {
+    assert.match(readFileSync(page, 'utf8'), /<a class="header-cta is-secondary"/);
+  });
+}
+
+// 어두운 신청서의 칸 테두리 — 히어로 바탕과 칸 안쪽 모두에서 3:1 이상(가이드 §9)
+test('신청서 칸 테두리 대비가 3:1 이상이다', () => {
+  const css = readFileSync('assets/css/app.css', 'utf8');
+  const dark = css.match(/\.on-dark \{([\s\S]*?)\}/)[1];
+  const hex = (src, name) => src.match(new RegExp(`${name}: (#[0-9a-f]{6})`))[1];
+  const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  for (const line of ['--field-line', '--field-line-strong']) {
+    for (const bg of [hex(css, '--hero-bg'), hex(dark, '--surface'), hex(dark, '--surface-2')]) {
+      assert.ok(ratio(hex(dark, line), bg) >= 3, `${line} / ${bg} = ${ratio(hex(dark, line), bg).toFixed(2)}`);
+    }
+  }
+});
