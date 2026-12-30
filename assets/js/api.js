@@ -14,14 +14,16 @@ export function createRequester({ baseUrl, fetchImpl = globalThis.fetch, timeout
   return async function request(method, path, body, opts = {}) {
     if (!base) return fail('config', '신청 서버 주소가 아직 설정되지 않았습니다.');
 
+    // FormData(파일 첨부)는 그대로 보낸다 — Content-Type 은 브라우저가 경계값과 같이 붙인다
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs || timeoutMs);
     let res;
     try {
       res = await fetchImpl(base + path, {
         method,
-        headers: { ...(body === undefined ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' }), ...extraHeaders },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        headers: { ...(body === undefined || isForm ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' }), ...extraHeaders },
+        body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body)),
         signal: ctrl.signal,
         ...(opts.cache ? { cache: opts.cache } : {}),
       });
@@ -93,7 +95,21 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     return request('POST', '/status/reply', { ...auth, answer });
   }
 
-  return { submitApplication, preview, health, items, requestItem, cases, status, statusLookup, statusReply };
+  // 해외 고객 신청(global.html) — 상품 주소나 이름 · 옵션 · 수량 · 국가 · 이메일. 계약은 docs/api-contract.md 「해외 고객 신청」
+  // 한국에서 수령이면 방문 증빙 파일을 같이 보낸다 — multipart: data(JSON 문자열) + proof(파일). 올리는 시간을 봐서 60초까지 기다린다
+  async function submitGlobalApplication(payload, proofFile) {
+    let body = payload;
+    if (proofFile) {
+      body = new FormData();
+      body.append('data', JSON.stringify(payload));
+      body.append('proof', proofFile, proofFile.name);
+    }
+    const r = await request('POST', '/global/applications', body, proofFile ? { timeoutMs: 60000 } : {});
+    if (r.ok && !(r.data && r.data.id)) return fail('invalid_response', '접수 확인 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    return r;
+  }
+
+  return { submitApplication, submitGlobalApplication, preview, health, items, requestItem, cases, status, statusLookup, statusReply };
 }
 
 function fail(kind, message, status) {

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Global request — TWOFLIP</title>
+  <meta name="description" content="Outside Korea? Tell us the product you want from Korea. We check availability and email you.">
+  <!-- 해외 고객 신청(12-30) — 백엔드가 준비돼 GLOBAL_OPEN(config.js)을 켤 때까지 검색에 나오지 않게 둔다. 열 때 이 줄을 지우고 og · canonical 을 붙인다 -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0e0f12">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/brand/apple-touch-icon.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <script type="module" src="assets/js/global.js"></script>
+</head>
+<body class="page-low">
+  <a class="skip-link" href="#top">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="logo" href="./" aria-label="TWOFLIP home">
+        <img class="logo-word" src="assets/img/twoflip-logo-white.svg" alt="TWOFLIP" width="500" height="80">
+      </a>
+      <!-- 이 페이지만 영어 — 메뉴는 지금 페이지(Global)와 한국어 신청 페이지로 가는 버튼 둘 -->
+      <nav class="header-nav" aria-label="Menu">
+        <a class="nav-link" href="global.html" aria-current="page">Global</a>
+        <a class="header-cta is-secondary" href="./" lang="ko">한국어</a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="demo-banner" class="demo-banner" role="note" hidden>
+    <div class="wrap demo-row">
+      <span><strong>Test mode</strong> · Requests stay in this browser and are not sent to the server.</span>
+      <span class="demo-links"><a href="global.html?demo=0">End test</a></span>
+    </div>
+  </div>
+
+  <main id="top" tabindex="-1">
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>Want something <em>from Korea?</em></h1>
+        <p class="lede">Send us the product link. We check if we can get it, then email you.</p>
+      </div>
+    </section>
+
+    <section class="status-page">
+      <div class="wrap status-wrap">
+        <!-- 닫힘 안내 — 받을 서버가 준비되기 전(config.js GLOBAL_OPEN = false)에는 신청서 대신 이것만 -->
+        <section class="status-card" id="global-closed" hidden>
+          <h2 class="st-title">Opening soon</h2>
+          <p class="st-line">We are not taking global requests yet. Please check back later.</p>
+        </section>
+
+        <form class="status-card" id="global-form" novalidate aria-label="Global request form">
+          <div class="field">
+            <label for="g-product">Product link or name</label>
+            <input id="g-product" name="product" type="text" spellcheck="false" maxlength="500" placeholder="https://… or brand and product name" required>
+            <p class="error" data-error-for="product" aria-live="polite"></p>
+          </div>
+
+          <div class="row-pair">
+            <div class="field">
+              <label for="g-option">Size / color</label>
+              <input id="g-option" name="option" type="text" maxlength="60" placeholder="M, 270, Black" required>
+              <p class="error" data-error-for="option" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="g-quantity">Quantity</label>
+              <input id="g-quantity" name="quantity" type="text" inputmode="numeric" maxlength="2" value="1" required>
+              <p class="error" data-error-for="quantity" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="g-budget">Maximum budget <span class="optional">Optional</span></label>
+            <input id="g-budget" name="budget" type="text" maxlength="40" placeholder="e.g. USD 200">
+            <p class="hint">We will not buy above this amount.</p>
+            <p class="error" data-error-for="budget" aria-live="polite"></p>
+          </div>
+
+          <div class="row-pair">
+            <div class="field">
+              <label for="g-delivery">How to receive</label>
+              <select id="g-delivery" name="delivery" required>
+                <option value="ship">Ship to my country</option>
+                <option value="pickup">Pick up in Korea</option>
+              </select>
+              <p class="error" data-error-for="delivery" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="g-country">Country</label>
+              <input id="g-country" name="country" type="text" maxlength="56" autocomplete="country-name" required>
+              <p class="error" data-error-for="country" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <!-- 한국에서 수령일 때만(global.js 가 연다) — 방문 일정과 증빙. 사 둔 뒤에 찾으러 오지 않는 일을 줄이려는 것 -->
+          <div id="g-pickup" hidden>
+            <div class="row-pair">
+              <div class="field">
+                <label for="g-visit-from">Arrive in Korea</label>
+                <input id="g-visit-from" name="visitFrom" type="date">
+                <p class="error" data-error-for="visitFrom" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="g-visit-to">Leave Korea</label>
+                <input id="g-visit-to" name="visitTo" type="date">
+                <p class="error" data-error-for="visitTo" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="field">
+              <label for="g-proof">Proof of your trip</label>
+              <input id="g-proof" name="proof" type="file" accept="application/pdf,image/jpeg,image/png" aria-describedby="g-proof-hint">
+              <p class="hint" id="g-proof-hint">Flight ticket or booking that shows your name and dates. PDF, JPG or PNG, under 5 MB. You can cover passport and payment numbers.</p>
+              <p class="error" data-error-for="proof" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="g-name">Name</label>
+            <input id="g-name" name="name" type="text" maxlength="60" autocomplete="name" required>
+            <p class="error" data-error-for="name" aria-live="polite"></p>
+          </div>
+
+          <div class="row-pair">
+            <div class="field">
+              <label for="g-email">Email</label>
+              <input id="g-email" name="email" type="text" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="120" autocomplete="email" required>
+              <p class="error" data-error-for="email" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="g-instagram">Instagram ID <span class="optional">Optional</span></label>
+              <input id="g-instagram" name="instagram" type="text" autocapitalize="off" spellcheck="false" maxlength="31" placeholder="@yourid">
+              <p class="error" data-error-for="instagram" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="g-memo">Notes <span class="optional">Optional</span></label>
+            <textarea id="g-memo" name="memo" rows="3" maxlength="500"></textarea>
+            <p class="error" data-error-for="memo" aria-live="polite"></p>
+          </div>
+
+          <!-- 봇 함정: 사람에겐 보이지 않는다 -->
+          <div class="hp" aria-hidden="true">
+            <label for="g-website">Website</label>
+            <input id="g-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+
+          <div class="consent">
+            <label class="check">
+              <input type="checkbox" name="consent" value="yes">
+              <span class="check-box" aria-hidden="true"></span>
+              <span>I agree that TWOFLIP collects my name, email, country, Instagram ID and, for pickup, my travel dates and trip document to process this request and contact me.</span>
+            </label>
+            <p class="error" data-error-for="consent" aria-live="polite"></p>
+          </div>
+
+          <button id="global-submit" class="btn btn-primary btn-block" type="submit">Send request</button>
+          <div id="global-status" class="status" role="status" hidden></div>
+          <!-- 가격 · 수수료 · 결제 수단은 결정 전이라 적지 않는다(새 약속 금지, 가이드 §6) -->
+          <p class="status-note">We ask for your shipping address later, after you see the quote.</p>
+        </form>
+
+        <section class="status-card" id="global-done" role="status" tabindex="-1" hidden>
+          <h2 class="st-title">Request received</h2>
+          <p class="st-line">Request number <strong id="global-done-id" class="mono"></strong></p>
+          <p class="st-line">We will check availability and email you.</p>
+          <button type="button" class="btn btn-outline btn-block" id="global-again">Request another product</button>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <span class="logo small">
+        <img class="logo-word" src="assets/img/twoflip-logo-white.svg" alt="TWOFLIP" width="500" height="80">
+      </span>
+      <span class="footer-note">TWOFLIP is an independent service based in Korea.</span>
+      <nav class="footer-nav" aria-label="Footer menu"><a href="./" lang="ko">신청하기</a><a href="about.html" lang="ko">소개</a><a href="shop.html" lang="ko">바로 구매</a><a href="status.html" lang="ko">신청한 상품 확인하기</a><a href="global.html" aria-current="page">Global</a></nav>
+    </div>
+  </footer>
+</body>
+</html>
