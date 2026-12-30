@@ -643,3 +643,17 @@ textarea { resize: vertical; min-height: 88px; }
 .answer-err { margin: 0; color: #ffb4a8; font-size: var(--fs-body); }
 .answer-link { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--hero-ink); font: inherit; font-size: var(--fs-body); font-weight: 700; text-decoration: underline; cursor: pointer; }
 .answer-box :focus-visible { outline-color: var(--lime); }
+
+/* ── 해외 고객 신청(global.html · 12-30) — 선택 칸은 글자 칸과 같은 모양. 헤더 Global 은 좁은 화면(560 이하)에서 숨기고 푸터 메뉴로 간다 —
+   375 첫 화면의 헤더 한 줄 · 신청 버튼 위치(개편 A-1)를 건드리지 않는다 ── */
+.status-card select {
+  width: 100%; font: inherit; font-size: var(--fs-strong); color: var(--ink); background: var(--surface-2);
+  border: 1px solid var(--field-line, var(--line)); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); min-height: 44px;
+}
+.status-card select:hover { border-color: var(--field-line-strong, var(--line-strong)); }
+.status-card select:focus { outline: none; background: var(--surface); border-color: var(--focus); box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 18%, transparent); }
+.status-card input[type="date"], .status-card input[type="file"] {
+  width: 100%; font: inherit; font-size: var(--fs-strong); color: var(--ink); background: var(--surface-2);
+  border: 1px solid var(--field-line, var(--line)); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); min-height: 44px;
+}
+@media (max-width: 560px) { .nav-global { display: none; } }

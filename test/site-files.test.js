@@ -48,8 +48,8 @@ for (const name of shares) {
   });
 }
 
-// 26차 U-3 — 고객 페이지 5개의 푸터 메뉴는 같은 넷 · 같은 순서. 지금 페이지만 aria-current="page", 404 는 경로가 / 로 시작하고 현재 표시 없음.
-const FOOTER = [['./', '신청하기'], ['about.html', '소개'], ['shop.html', '바로 구매'], ['status.html', '신청한 상품 확인하기']];
+// 26차 U-3 — 고객 페이지 5개의 푸터 메뉴는 같은 다섯(12-30 Global 추가) · 같은 순서. 지금 페이지만 aria-current="page", 404 는 경로가 / 로 시작하고 현재 표시 없음.
+const FOOTER = [['./', '신청하기'], ['about.html', '소개'], ['shop.html', '바로 구매'], ['status.html', '신청한 상품 확인하기'], ['global.html', 'Global']];
 const FOOTER_PAGES = { 'index.html': './', 'about.html': 'about.html', 'shop.html': 'shop.html', 'status.html': 'status.html', '404.html': null };
 
 function footerLinks(html) {
@@ -62,13 +62,13 @@ function footerLinks(html) {
   }));
 }
 
-test('푸터 메뉴를 가진 페이지는 고객 페이지 5개다', () => {
+test('푸터 메뉴를 가진 페이지는 고객 페이지 5개와 해외 신청 페이지다', () => {
   const withFooter = pages.filter((p) => /class="footer-nav"/.test(readFileSync(p, 'utf8'))).sort();
-  assert.deepEqual(withFooter, Object.keys(FOOTER_PAGES).sort());
+  assert.deepEqual(withFooter, [...Object.keys(FOOTER_PAGES), 'global.html'].sort());
 });
 
 for (const [page, self] of Object.entries(FOOTER_PAGES)) {
-  test(`${page} 푸터 메뉴 넷이 같은 순서 · 지금 페이지만 aria-current`, () => {
+  test(`${page} 푸터 메뉴 다섯이 같은 순서 · 지금 페이지만 aria-current`, () => {
     const links = footerLinks(readFileSync(page, 'utf8'));
     const toHref = (h) => (page === '404.html' ? (h === './' ? '/' : `/${h}`) : h);
     assert.deepEqual(links.map((l) => l.text), FOOTER.map(([, t]) => t));

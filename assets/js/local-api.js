@@ -23,6 +23,24 @@ async function loadSampleCases() {
   return res.json();
 }
 
+// 해외 고객 신청(global.html) 테스트 모드 — KREAM 신청과 칸이 달라 저장 자리를 따로 둔다(관리자 「이 브라우저」 목록에 섞이지 않게)
+export const GLOBAL_STORAGE_KEY = 'twoflip.demo.global.v1';
+
+export function createLocalGlobalApi({ store, now = Date.now, newId = randomId }) {
+  // 방문 증빙 파일은 내용을 저장하지 않는다 — 이름 · 크기 · 종류만(브라우저 저장소에 여행 서류를 남기지 않게)
+  async function submitGlobalApplication(payload, proofFile) {
+    const proof = proofFile ? { name: proofFile.name, size: proofFile.size, type: proofFile.type } : null;
+    const record = { id: newId(), status: 'received', receivedAt: new Date(now()).toISOString(), ...payload, proof, source: 'demo' };
+    try {
+      store.create(record);
+    } catch (e) {
+      return { ok: false, error: { kind: 'storage', message: e.message } };
+    }
+    return { ok: true, data: { id: record.id, status: record.status, receivedAt: record.receivedAt } };
+  }
+  return { submitGlobalApplication };
+}
+
 // 진행 상황(4단계) 테스트 모드 — 확인 링크는 「접수번호.demo」, 샘플 접수번호 demo0001 · 뒤 4자리 0000(「찾았어요」 단계)
 export const DEMO_STATUS_ID = 'demo0001';
 const DEMO_STATUS_KEY = 'twoflip.demo.status';

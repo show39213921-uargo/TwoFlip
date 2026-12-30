@@ -28,7 +28,7 @@ jobs:
       - name: Collect site
         run: |
           mkdir _site
-          cp index.html about.html shop.html status.html admin.html 404.html _site/
+          cp index.html about.html shop.html status.html global.html admin.html 404.html _site/
           cp -r assets _site/
           # share/<이름>/ — 메뉴에 걸지 않고 주소로만 여는 문서(검색 제외 표시). 버전 붙이기 대상 아님
           cp -r share _site/

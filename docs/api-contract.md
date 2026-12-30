@@ -197,6 +197,45 @@ DB 저장일 때만 열린다 — 서버에 표(`twoflip_items`)가 아직 없�
 - `PUT /admin/applications/{id}/contact` `{ kind: found | not_found }` → `{ application }` — 「연락 보냄」 시각을 남긴다. 신청 행에 `contact: { kind, at }` · `reply: { answer, at }`(없으면 null)이 붙는다.
 - `GET/PUT /admin/settings` 에 `replyHours`(1~168 정수, `null` · `''` = 없음).
 
+## 해외 고객 신청 — 12-30(초안 · 백엔드 미구현)
+
+해외 고객이 한국 상품을 신청하는 영어 페이지 `global.html`(`assets/js/global.js` · 검증 `assets/js/global-validate.js`).
+**백엔드에 아직 없다.** 화면은 `assets/js/config.js` 의 `GLOBAL_OPEN = false` 인 동안 「Opening soon」 만 보이고 이 API 를 부르지 않는다(테스트 모드 `?demo=1` 은 이 브라우저에만 저장).
+아래 엔드포인트와 저장 표를 `twoflip_backend` 에 올리고 배포 점검을 통과한 뒤에 `GLOBAL_OPEN` 을 켠다.
+
+### `POST /global/applications`
+
+| 필드 | 타입 | 규칙 |
+|---|---|---|
+| `product` | string | 1~500자. 상품 주소 또는 상품 이름(판매처를 가리지 않는다) |
+| `productUrl` | string \| null | `product` 가 `http(s)://` 주소일 때 정리한 값, 아니면 `null`. 서버는 `product` 로 다시 계산한다 |
+| `option` | string | 1~60자(사이즈 · 색상) |
+| `quantity` | number | 1~10 정수 |
+| `budget` | string | 0~40자. 희망가 상한(통화를 같이 적는 자유 입력) |
+| `delivery` | string | `ship`(해외 배송) \| `pickup`(한국에서 수령) |
+| `visitFrom` · `visitTo` | string | `pickup` 일 때만 필수. `YYYY-MM-DD`, 출국이 도착보다 앞이면 안 되고 출국일이 오늘보다 앞이면 안 된다. `ship` 이면 빈 문자열 |
+| `country` | string | 2~56자 |
+| `name` | string | 1~60자 |
+| `email` | string | 이메일 모양, 120자 이내 |
+| `instagram` | string | 0~30자, `^[A-Za-z0-9._]+$`(앞의 `@` 는 화면이 뗀다) |
+| `memo` | string | 0~500자 |
+| `consent` | boolean | `true` 만 허용 |
+
+- 응답은 `POST /applications` 와 같다: `201 { id, status, receivedAt }` — `id` 가 없으면 화면은 접수됐다고 보이지 않는다. 실패는 `{ error: { code, message, fields } }`, **`message` · `fields` 는 영어로** 준다(이 페이지는 영어 화면).
+- 요청량 제한 · 봇 함정(`website`) · CORS 는 `POST /applications` 와 같은 기준.
+- **배송지 주소는 이 단계에서 받지 않는다** — 견적을 확인한 뒤에 따로 받는다. 저장하는 개인정보는 이름 · 이메일 · 국가 · 인스타그램 아이디, 그리고 한국에서 수령일 때의 방문 일정 · 증빙 파일.
+
+### 한국에서 수령 — 방문 증빙 파일(12-30 재영 결정)
+
+사 둔 뒤에 찾으러 오지 않는 일을 줄이려고, `pickup` 신청은 한국 방문을 보여 주는 파일(항공권 · 예약 확인서)을 같이 받는다.
+
+- 파일이 있으면 본문은 `multipart/form-data`: `data`(위 표의 JSON 을 문자열로) + `proof`(파일 하나). 파일이 없는 `ship` 은 지금처럼 `application/json`.
+- 파일 규칙(화면 `global-validate.js` 의 `PROOF` 와 같게, 서버가 다시 검사): PDF · JPG · PNG, 5MB 이하, 빈 파일 아님. 종류는 확장자 · 보낸 `Content-Type` 이 아니라 **파일 머리 바이트**로 확인한다. `pickup` 인데 파일이 없으면 422 `fields.proof`.
+- **저장**: 웹루트 밖, 원래 파일 이름을 쓰지 않고 신청 번호로 이름을 바꿔서. 공개 주소로 내려받을 수 없고 관리자 세션으로만 연다. 응답 · 로그 · 오류 기록에 파일 이름과 내용을 남기지 않는다.
+- 여권 번호 · 결제 번호가 든 여행 서류다. 화면은 「가려도 된다」고 안내한다. **어느 서버 · 어느 저장소에 둘지와 지우는 시점(수령 완료 · 취소 뒤 며칠)은 결정 대기** — 회사 서버 · 회사 DB 에 두지 않는 쪽을 먼저 정한 뒤에 만든다.
+- 저장 자리는 KREAM 신청 표와 따로 둔다(칸이 다르다 — `kream_url` · `phone` 이 없다). 표 이름 · 관리자 목록 · 보관 기간은 백엔드 작업 때 정한다.
+- 결정 대기: 가격 · 수수료 · 결제 수단 · 배송 가능 국가 — 정해질 때까지 화면에 적지 않는다.
+
 ## 보안 — API 쪽에서 반드시
 
 1. **CORS**: `Access-Control-Allow-Origin` 에 신청 페이지 주소(서브도메인)만 허용한다. `*` 금지. `OPTIONS` 사전 요청에 `Content-Type` 헤더를 허용한다.

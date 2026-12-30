@@ -1,0 +1,211 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { validateGlobalRequest, productUrlOf, globalErrorMessage, proofError, GLOBAL_LIMITS, PROOF } from '../assets/js/global-validate.js';
+import { createApiClient } from '../assets/js/api.js';
+import { createLocalGlobalApi, GLOBAL_STORAGE_KEY } from '../assets/js/local-api.js';
+import { createLocalStore, STORAGE_KEY } from '../assets/js/local-store.js';
+
+// 해외 고객 신청(global.html · 12-30) — 검증 규칙 · 전송 · 테스트 모드 저장 · 메뉴 연결
+
+const good = {
+  product: ' https://www.example.co.kr/goods/123?color=black ', option: 'M / Black', quantity: '2', budget: 'USD 200',
+  delivery: 'ship', country: 'Japan', name: 'Hana Sato', email: 'hana@example.com', instagram: '@hana.s_01', memo: '', consent: true,
+};
+
+test('모든 칸이 맞으면 통과 — 앞뒤 공백 · 인스타 @ 를 떼고 수량은 숫자로', () => {
+  const r = validateGlobalRequest(good);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.payload, {
+    product: 'https://www.example.co.kr/goods/123?color=black', productUrl: 'https://www.example.co.kr/goods/123?color=black',
+    option: 'M / Black', quantity: 2, budget: 'USD 200', delivery: 'ship', visitFrom: '', visitTo: '', country: 'Japan',
+    name: 'Hana Sato', email: 'hana@example.com', instagram: 'hana.s_01', memo: '', consent: true,
+  });
+});
+
+test('상품 칸은 주소가 아니어도 받는다(이름) — 그때 productUrl 은 null', () => {
+  const r = validateGlobalRequest({ ...good, product: 'Brand X wool coat 2026 FW' });
+  assert.equal(r.ok, true);
+  assert.equal(r.payload.productUrl, null);
+  assert.equal(productUrlOf('javascript:alert(1)'), null);
+  assert.equal(productUrlOf('https://localhost'), null);
+  assert.equal(productUrlOf('https://a.com/x y'), null);
+});
+
+test('선택 칸(예산 · 인스타 · 메모)은 비워도 통과', () => {
+  const r = validateGlobalRequest({ ...good, budget: '', instagram: '', memo: '' });
+  assert.equal(r.ok, true);
+  assert.equal(r.payload.instagram, '');
+});
+
+test('빈 신청서 — 필수 칸마다 사유, 선택 칸에는 없음', () => {
+  const r = validateGlobalRequest({});
+  assert.equal(r.ok, false);
+  assert.deepEqual(Object.keys(r.errors).sort(), ['consent', 'country', 'delivery', 'email', 'name', 'option', 'product', 'quantity']);
+  assert.equal(r.payload, null);
+});
+
+test('수량은 1 ~ 10 정수만', () => {
+  for (const q of ['0', '11', '1.5', '-1', 'two', '']) assert.ok(validateGlobalRequest({ ...good, quantity: q }).errors.quantity, q);
+  for (const q of ['1', '10', 3]) assert.equal(validateGlobalRequest({ ...good, quantity: q }).ok, true, String(q));
+});
+
+test('이메일 · 인스타 아이디 · 받는 방법 모양 검사', () => {
+  for (const e of ['hana', 'hana@', 'hana@example', 'ha na@example.com', `${'a'.repeat(GLOBAL_LIMITS.email)}@example.com`]) assert.ok(validateGlobalRequest({ ...good, email: e }).errors.email, e);
+  for (const i of ['hana sato', 'https://instagram.com/hana', 'a'.repeat(31)]) assert.ok(validateGlobalRequest({ ...good, instagram: i }).errors.instagram, i);
+  assert.ok(validateGlobalRequest({ ...good, delivery: 'drone' }).errors.delivery);
+  assert.equal(validateGlobalRequest({ ...good, delivery: 'ship' }).ok, true);
+});
+
+// 한국에서 수령 — 방문 일정과 증빙 파일(사 둔 뒤 찾으러 오지 않는 일을 줄이려는 것)
+const ticket = { name: 'e-ticket.pdf', size: 120000, type: 'application/pdf' };
+const pickup = { ...good, delivery: 'pickup', visitFrom: '2027-02-10', visitTo: '2027-02-15', proof: ticket };
+const opts = { today: '2026-12-30' };
+
+test('한국에서 수령 — 방문 일정 · 증빙이 다 있으면 통과, 날짜가 payload 에 실린다(파일은 payload 밖)', () => {
+  const r = validateGlobalRequest(pickup, opts);
+  assert.equal(r.ok, true);
+  assert.equal(r.payload.visitFrom, '2027-02-10');
+  assert.equal(r.payload.visitTo, '2027-02-15');
+  assert.equal('proof' in r.payload, false);
+});
+
+test('한국에서 수령 — 날짜 · 파일이 없으면 세 칸에 사유', () => {
+  const r = validateGlobalRequest({ ...good, delivery: 'pickup' }, opts);
+  assert.deepEqual(Object.keys(r.errors).sort(), ['proof', 'visitFrom', 'visitTo']);
+});
+
+test('한국에서 수령 — 출국이 도착보다 앞이거나 이미 지난 일정이면 거절', () => {
+  assert.match(validateGlobalRequest({ ...pickup, visitTo: '2027-02-09' }, opts).errors.visitTo, /before/);
+  assert.match(validateGlobalRequest({ ...pickup, visitFrom: '2026-12-01', visitTo: '2026-12-20' }, opts).errors.visitTo, /passed/);
+  assert.equal(validateGlobalRequest({ ...pickup, visitFrom: '2026-12-28', visitTo: '2026-12-30' }, opts).ok, true);
+  assert.ok(validateGlobalRequest({ ...pickup, visitFrom: '10/02/2027' }, opts).errors.visitFrom);
+});
+
+test('증빙 파일 — PDF · JPG · PNG, 5MB 이하, 빈 파일 아님', () => {
+  assert.equal(proofError(ticket), '');
+  assert.equal(proofError({ name: 'a.jpg', size: PROOF.maxBytes, type: 'image/jpeg' }), '');
+  assert.match(proofError(null), /attach/);
+  assert.match(proofError({ name: 'a.exe', size: 10, type: 'application/x-msdownload' }), /PDF, JPG or PNG/);
+  assert.match(proofError({ name: 'a.png', size: 0, type: 'image/png' }), /empty/);
+  assert.match(proofError({ name: 'a.png', size: PROOF.maxBytes + 1, type: 'image/png' }), /under 5 MB/);
+});
+
+test('해외 배송이면 방문 일정 · 파일을 보지 않고, 보내 온 날짜도 버린다', () => {
+  const r = validateGlobalRequest({ ...good, visitFrom: 'x', visitTo: '2027-02-15', proof: null }, opts);
+  assert.equal(r.ok, true);
+  assert.equal(r.payload.visitFrom, '');
+  assert.equal(r.payload.visitTo, '');
+});
+
+test('길이 제한을 넘으면 그 칸에 사유', () => {
+  const L = GLOBAL_LIMITS;
+  const over = { product: L.product, option: L.option, budget: L.budget, country: L.country, name: L.name, memo: L.memo };
+  for (const [k, n] of Object.entries(over)) assert.ok(validateGlobalRequest({ ...good, [k]: 'x'.repeat(n + 1) }).errors[k], k);
+});
+
+test('동의하지 않으면 통과하지 않는다 · 봇 함정이 채워지면 spam', () => {
+  assert.ok(validateGlobalRequest({ ...good, consent: 'yes' }).errors.consent);
+  const r = validateGlobalRequest({ ...good, website: 'http://spam' });
+  assert.equal(r.spam, true);
+  assert.equal(r.ok, false);
+});
+
+test('전송 실패 문구는 영어 — 종류별 한 문장', () => {
+  assert.match(globalErrorMessage({ kind: 'network' }), /connection/);
+  assert.match(globalErrorMessage({ kind: 'http', status: 429 }), /Too many/);
+  assert.match(globalErrorMessage({ kind: 'config' }), /not open/);
+  for (const e of [null, { kind: 'http', status: 500 }, { kind: 'invalid_response' }]) assert.doesNotMatch(globalErrorMessage(e), /[가-힣]/);
+});
+
+const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+
+test('전송 → POST {base}/global/applications, 응답에 id 가 없으면 접수로 보지 않는다', async () => {
+  const calls = [];
+  const api = createApiClient({ baseUrl: 'https://api.test/', fetchImpl: async (url, init) => { calls.push({ url, init }); return json(201, { id: 'g1' }); } });
+  const r = await api.submitGlobalApplication({ product: 'x' });
+  assert.equal(r.ok, true);
+  assert.equal(calls[0].url, 'https://api.test/global/applications');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { product: 'x' });
+
+  const noId = createApiClient({ baseUrl: 'https://api.test', fetchImpl: async () => json(200, {}) });
+  assert.equal((await noId.submitGlobalApplication({})).error.kind, 'invalid_response');
+});
+
+test('증빙 파일이 있으면 multipart 로 — data(JSON 문자열) + proof(파일), Content-Type 은 직접 붙이지 않는다', async () => {
+  const calls = [];
+  const api = createApiClient({ baseUrl: 'https://api.test', fetchImpl: async (url, init) => { calls.push({ url, init }); return json(201, { id: 'g2' }); } });
+  const file = new File(['%PDF-1.4'], 'e-ticket.pdf', { type: 'application/pdf' });
+  const r = await api.submitGlobalApplication({ product: 'x', delivery: 'pickup' }, file);
+  assert.equal(r.ok, true);
+  const { body, headers } = calls[0].init;
+  assert.ok(body instanceof FormData);
+  assert.deepEqual(JSON.parse(body.get('data')), { product: 'x', delivery: 'pickup' });
+  assert.equal(body.get('proof').name, 'e-ticket.pdf');
+  assert.equal('Content-Type' in headers, false);
+});
+
+function memoryStorage() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
+}
+
+test('테스트 모드 — KREAM 신청과 다른 자리에 저장한다(관리자 「이 브라우저」 목록에 섞이지 않게)', async () => {
+  assert.notEqual(GLOBAL_STORAGE_KEY, STORAGE_KEY);
+  const storage = memoryStorage();
+  const api = createLocalGlobalApi({ store: createLocalStore(storage, GLOBAL_STORAGE_KEY), now: () => Date.UTC(2026, 11, 30), newId: () => 'abcd1234' });
+  const r = await api.submitGlobalApplication(validateGlobalRequest(good).payload);
+  assert.deepEqual(r.data, { id: 'abcd1234', status: 'received', receivedAt: '2026-12-30T00:00:00.000Z' });
+  assert.equal(storage.getItem(STORAGE_KEY), null);
+  const rows = JSON.parse(storage.getItem(GLOBAL_STORAGE_KEY));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].email, 'hana@example.com');
+  assert.equal(rows[0].source, 'demo');
+  assert.equal(rows[0].proof, null);
+});
+
+test('테스트 모드 — 증빙 파일은 이름 · 크기 · 종류만 남긴다(내용은 저장하지 않는다)', async () => {
+  const storage = memoryStorage();
+  const api = createLocalGlobalApi({ store: createLocalStore(storage, GLOBAL_STORAGE_KEY), newId: () => 'abcd5678' });
+  await api.submitGlobalApplication(validateGlobalRequest(pickup, opts).payload, new File(['secret-bytes'], 'e-ticket.pdf', { type: 'application/pdf' }));
+  const raw = storage.getItem(GLOBAL_STORAGE_KEY);
+  assert.deepEqual(JSON.parse(raw)[0].proof, { name: 'e-ticket.pdf', size: 12, type: 'application/pdf' });
+  assert.equal(raw.includes('secret-bytes'), false);
+});
+
+// 메뉴 연결 — 한국어 페이지 5개 헤더에 Global 이 있고(좁은 화면에서는 숨김), global.html 은 영어 화면이다
+const KO_PAGES = ['index.html', 'about.html', 'shop.html', 'status.html', '404.html'];
+
+for (const page of KO_PAGES) {
+  test(`${page} 헤더 메뉴에 Global 링크가 있다`, () => {
+    const nav = readFileSync(page, 'utf8').match(/<nav class="header-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    const href = page === '404.html' ? '/global.html' : 'global.html';
+    assert.ok(nav.includes(`<a class="nav-link nav-global" href="${href}" lang="en">Global</a>`));
+  });
+}
+
+test('헤더 Global 은 560px 이하에서 숨긴다 — 375 첫 화면 헤더 한 줄을 지킨다', () => {
+  assert.match(readFileSync('assets/css/app.css', 'utf8'), /@media \(max-width: 560px\) \{ \.nav-global \{ display: none; \} \}/);
+});
+
+test('global.html — 영어 화면 · 본문 바로가기 · 푸터 다섯(지금 페이지만 aria-current) · 닫힘 안내 자리', () => {
+  const html = readFileSync('global.html', 'utf8');
+  assert.match(html, /<html lang="en">/);
+  assert.match(html, /<body[^>]*>\s*<a class="skip-link" href="#top">Skip to content<\/a>/);
+  assert.match(html, /<main id="top" tabindex="-1">/);
+  const foot = html.match(/<nav class="footer-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  const links = [...foot.matchAll(/<a\s+([^>]*)>/g)].map(([, a]) => ({ href: a.match(/href="([^"]*)"/)[1], current: /aria-current="page"/.test(a) }));
+  assert.deepEqual(links.map((l) => l.href), ['./', 'about.html', 'shop.html', 'status.html', 'global.html']);
+  assert.deepEqual(links.filter((l) => l.current).map((l) => l.href), ['global.html']);
+  assert.match(html, /id="global-closed" hidden/);
+  assert.match(html, /<div id="g-pickup" hidden>/);
+  assert.doesNotMatch(html, /name="product"[^>]*inputmode="url"/); // iOS URL 자판에는 스페이스 키가 없다 — 상품 이름도 받는 칸
+  for (const name of ['product', 'option', 'quantity', 'budget', 'delivery', 'visitFrom', 'visitTo', 'proof', 'country', 'name', 'email', 'instagram', 'memo', 'website', 'consent']) {
+    assert.match(html, new RegExp(`name="${name}"`), name);
+  }
+});
+
+test('해외 신청은 기본으로 닫혀 있다 — GLOBAL_OPEN 은 백엔드가 올라간 뒤에만 켠다', () => {
+  assert.match(readFileSync('assets/js/config.js', 'utf8'), /const GLOBAL_OPEN = false;/);
+});

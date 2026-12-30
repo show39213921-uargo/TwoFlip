@@ -35,8 +35,13 @@ export const PENDING = {
   faq: [],
 };
 
+// 해외 고객 신청(global.html) — 백엔드에 POST /global/applications 와 저장 표가 올라간 뒤에만 true 로 바꾼다.
+// false 인 동안 운영 화면은 「Opening soon」 만 보이고 신청을 받지 않는다(테스트 모드 ?demo=1 에서는 열린다).
+const GLOBAL_OPEN = false;
+
 export const CONFIG = {
   apiBaseUrl,
   isLocal,
   mode: m.mode, // 'api' | 'demo' | 'closed'
+  globalOpen: m.mode === 'demo' || (GLOBAL_OPEN && m.mode === 'api'),
 };
