@@ -27,10 +27,8 @@ async function loadSampleCases() {
 export const GLOBAL_STORAGE_KEY = 'twoflip.demo.global.v1';
 
 export function createLocalGlobalApi({ store, now = Date.now, newId = randomId }) {
-  // 방문 증빙 파일은 내용을 저장하지 않는다 — 이름 · 크기 · 종류만(브라우저 저장소에 여행 서류를 남기지 않게)
-  async function submitGlobalApplication(payload, proofFile) {
-    const proof = proofFile ? { name: proofFile.name, size: proofFile.size, type: proofFile.type } : null;
-    const record = { id: newId(), status: 'received', receivedAt: new Date(now()).toISOString(), ...payload, proof, source: 'demo' };
+  async function submitGlobalApplication(payload) {
+    const record = { id: newId(), status: 'received', receivedAt: new Date(now()).toISOString(), ...payload, source: 'demo' };
     try {
       store.create(record);
     } catch (e) {

@@ -16,7 +16,7 @@ import { validateGlobalRequest, globalErrorMessage, GLOBAL_LIMITS } from './glob
 const $ = (id) => document.getElementById(id);
 const form = $('global-form');
 const ITEM_FIELDS = ['product', 'option', 'quantity', 'budget'];
-const FIELDS = ['delivery', 'visitFrom', 'visitTo', 'proof', 'country', 'name', 'email', 'instagram', 'memo'];
+const FIELDS = ['delivery', 'visitFrom', 'visitTo', 'country', 'name', 'email', 'instagram', 'memo'];
 
 // ── 상품 줄 ──
 const itemsBox = $('g-items');
@@ -81,7 +81,7 @@ function resetItems() {
 }
 resetItems();
 
-// 한국에서 수령일 때만 방문 일정 · 증빙 칸을 연다(reset 뒤에는 값이 돌아온 다음에 맞춘다)
+// 한국에서 수령일 때만 방문 일정 칸을 연다(reset 뒤에는 값이 돌아온 다음에 맞춘다)
 function syncPickup() {
   $('g-pickup').hidden = form.elements.delivery.value !== 'pickup';
 }
@@ -138,7 +138,6 @@ function readForm() {
   const v = {};
   v.items = itemRows().map((row) => Object.fromEntries(ITEM_FIELDS.map((name) => [name, itemInput(row, name).value])));
   for (const name of FIELDS) v[name] = form.elements[name].value;
-  v.proof = form.elements.proof.files[0] || null; // 파일 칸의 value 는 가짜 경로라 File 로 바꾼다
   v.website = form.elements.website.value;
   v.consent = form.elements.consent.checked;
   return v;
@@ -155,7 +154,7 @@ form.addEventListener('submit', async (ev) => {
   const btn = $('global-submit');
   btn.disabled = true;
   setStatus('info', 'Sending…');
-  const res = await api.submitGlobalApplication(r.payload, r.payload.delivery === 'pickup' ? form.elements.proof.files[0] : undefined);
+  const res = await api.submitGlobalApplication(r.payload);
   btn.disabled = false;
 
   if (!res.ok) {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateGlobalRequest, validateGlobalItem, productUrlOf, globalErrorMessage, proofError, GLOBAL_LIMITS, PROOF } from '../assets/js/global-validate.js';
+import { validateGlobalRequest, validateGlobalItem, productUrlOf, globalErrorMessage, GLOBAL_LIMITS } from '../assets/js/global-validate.js';
 import { createApiClient } from '../assets/js/api.js';
 import { createLocalGlobalApi, GLOBAL_STORAGE_KEY } from '../assets/js/local-api.js';
 import { createLocalStore, STORAGE_KEY } from '../assets/js/local-store.js';
@@ -105,12 +105,11 @@ test('이메일 · 인스타 아이디 · 받는 방법 모양 검사', () => {
   assert.equal(validateGlobalRequest({ ...good, delivery: 'ship' }).ok, true);
 });
 
-// 한국에서 수령 — 방문 일정과 증빙 파일(사 둔 뒤 찾으러 오지 않는 일을 줄이려는 것)
-const ticket = { name: 'e-ticket.pdf', size: 120000, type: 'application/pdf' };
-const pickup = { ...good, delivery: 'pickup', visitFrom: '2027-02-10', visitTo: '2027-02-15', proof: ticket };
+// 한국에서 수령 — 방문 일정(사 둔 뒤 찾으러 오지 않는 일을 줄이려는 것). 증빙 파일은 화면에서 받지 않는다(12-31)
+const pickup = { ...good, delivery: 'pickup', visitFrom: '2027-02-10', visitTo: '2027-02-15' };
 const opts = { today: '2026-12-30' };
 
-test('한국에서 수령 — 방문 일정 · 증빙이 다 있으면 통과, 날짜가 payload 에 실린다(파일은 payload 밖)', () => {
+test('한국에서 수령 — 방문 일정이 있으면 파일 없이 통과, 날짜가 payload 에 실린다', () => {
   const r = validateGlobalRequest(pickup, opts);
   assert.equal(r.ok, true);
   assert.equal(r.payload.visitFrom, '2027-02-10');
@@ -118,9 +117,9 @@ test('한국에서 수령 — 방문 일정 · 증빙이 다 있으면 통과, �
   assert.equal('proof' in r.payload, false);
 });
 
-test('한국에서 수령 — 날짜 · 파일이 없으면 세 칸에 사유', () => {
+test('한국에서 수령 — 날짜가 없으면 두 칸에 사유(파일 사유는 없다)', () => {
   const r = validateGlobalRequest({ ...good, delivery: 'pickup' }, opts);
-  assert.deepEqual(Object.keys(r.errors).sort(), ['proof', 'visitFrom', 'visitTo']);
+  assert.deepEqual(Object.keys(r.errors).sort(), ['visitFrom', 'visitTo']);
 });
 
 test('한국에서 수령 — 출국이 도착보다 앞이거나 이미 지난 일정이면 거절', () => {
@@ -130,17 +129,8 @@ test('한국에서 수령 — 출국이 도착보다 앞이거나 이미 지난 
   assert.ok(validateGlobalRequest({ ...pickup, visitFrom: '10/02/2027' }, opts).errors.visitFrom);
 });
 
-test('증빙 파일 — PDF · JPG · PNG, 5MB 이하, 빈 파일 아님', () => {
-  assert.equal(proofError(ticket), '');
-  assert.equal(proofError({ name: 'a.jpg', size: PROOF.maxBytes, type: 'image/jpeg' }), '');
-  assert.match(proofError(null), /attach/);
-  assert.match(proofError({ name: 'a.exe', size: 10, type: 'application/x-msdownload' }), /PDF, JPG or PNG/);
-  assert.match(proofError({ name: 'a.png', size: 0, type: 'image/png' }), /empty/);
-  assert.match(proofError({ name: 'a.png', size: PROOF.maxBytes + 1, type: 'image/png' }), /under 5 MB/);
-});
-
-test('해외 배송이면 방문 일정 · 파일을 보지 않고, 보내 온 날짜도 버린다', () => {
-  const r = validateGlobalRequest({ ...good, visitFrom: 'x', visitTo: '2027-02-15', proof: null }, opts);
+test('해외 배송이면 방문 일정을 보지 않고, 보내 온 날짜도 버린다', () => {
+  const r = validateGlobalRequest({ ...good, visitFrom: 'x', visitTo: '2027-02-15' }, opts);
   assert.equal(r.ok, true);
   assert.equal(r.payload.visitFrom, '');
   assert.equal(r.payload.visitTo, '');
@@ -183,17 +173,14 @@ test('전송 → POST {base}/global/applications, 응답에 id 가 없으면 접
   assert.equal((await noId.submitGlobalApplication({})).error.kind, 'invalid_response');
 });
 
-test('증빙 파일이 있으면 multipart 로 — data(JSON 문자열) + proof(파일), Content-Type 은 직접 붙이지 않는다', async () => {
+test('한국에서 수령도 JSON 으로만 보낸다 — 파일을 넘겨도 붙이지 않는다(서버가 multipart 를 받지 않는다)', async () => {
   const calls = [];
   const api = createApiClient({ baseUrl: 'https://api.test', fetchImpl: async (url, init) => { calls.push({ url, init }); return json(201, { id: 'g2' }); } });
   const file = new File(['%PDF-1.4'], 'e-ticket.pdf', { type: 'application/pdf' });
   const r = await api.submitGlobalApplication({ product: 'x', delivery: 'pickup' }, file);
   assert.equal(r.ok, true);
-  const { body, headers } = calls[0].init;
-  assert.ok(body instanceof FormData);
-  assert.deepEqual(JSON.parse(body.get('data')), { product: 'x', delivery: 'pickup' });
-  assert.equal(body.get('proof').name, 'e-ticket.pdf');
-  assert.equal('Content-Type' in headers, false);
+  assert.equal(typeof calls[0].init.body, 'string');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { product: 'x', delivery: 'pickup' });
 });
 
 function memoryStorage() {
@@ -214,16 +201,14 @@ test('테스트 모드 — KREAM 신청과 다른 자리에 저장한다(관리�
   assert.equal(rows[0].items.length, 1); // 오더 하나에 줄이 그대로 담긴다
   assert.equal(rows[0].items[0].quantity, 2);
   assert.equal(rows[0].source, 'demo');
-  assert.equal(rows[0].proof, null);
+  assert.equal('proof' in rows[0], false);
 });
 
-test('테스트 모드 — 증빙 파일은 이름 · 크기 · 종류만 남긴다(내용은 저장하지 않는다)', async () => {
-  const storage = memoryStorage();
-  const api = createLocalGlobalApi({ store: createLocalStore(storage, GLOBAL_STORAGE_KEY), newId: () => 'abcd5678' });
-  await api.submitGlobalApplication(validateGlobalRequest(pickup, opts).payload, new File(['secret-bytes'], 'e-ticket.pdf', { type: 'application/pdf' }));
-  const raw = storage.getItem(GLOBAL_STORAGE_KEY);
-  assert.deepEqual(JSON.parse(raw)[0].proof, { name: 'e-ticket.pdf', size: 12, type: 'application/pdf' });
-  assert.equal(raw.includes('secret-bytes'), false);
+test('신청서에 파일 칸이 없다 — 방문 증빙은 접수 뒤 이메일로 받는다', () => {
+  const html = readFileSync(new URL('../global.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /type="file"/);
+  assert.doesNotMatch(html, /name="proof"/);
+  assert.match(html, /id="g-proof-note"/);
 });
 
 // 메뉴 연결 — 한국어 페이지 5개 헤더에 Global 이 있고(좁은 화면에서는 숨김), global.html 은 영어 화면이다
@@ -265,7 +250,7 @@ test('global.html — 영어 화면 · 본문 바로가기 · 푸터 다섯(지�
   assert.match(html, /data-error-for="itemCount"/);
   assert.match(html, /id="global-done-count"/);
   assert.doesNotMatch(html, /name="product"[^>]*inputmode="url"/); // iOS URL 자판에는 스페이스 키가 없다 — 상품 이름도 받는 칸
-  for (const name of ['product', 'option', 'quantity', 'budget', 'delivery', 'visitFrom', 'visitTo', 'proof', 'country', 'name', 'email', 'instagram', 'memo', 'website', 'consent']) {
+  for (const name of ['product', 'option', 'quantity', 'budget', 'delivery', 'visitFrom', 'visitTo', 'country', 'name', 'email', 'instagram', 'memo', 'website', 'consent']) {
     assert.match(html, new RegExp(`name="${name}"`), name);
   }
 });

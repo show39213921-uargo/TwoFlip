@@ -20,6 +20,7 @@ import { CANDIDATE_TYPES, CURRENCIES, checkRate, compareToKream, parseRates, toK
 import { STOCK_STATES, STOCK_PILLS, DEFAULT_STALE_HOURS, METHOD_LABELS, validateCheck, stockSummary, matchesStockFilter, parseStaleHours } from './stock.js';
 import { formatWon } from './preview-view.js';
 import { createItemsView } from './admin-items.js';
+import { createGlobalView } from './admin-global.js';
 import { CASE_RESULTS, caseChoices } from './cases-view.js';
 import { contactDraft, notFoundDraft, defaultContactKind, smsHref } from './contact-message.js';
 import { planPrefill, notes, isQa, contactNextStatus, contactConfirm } from './admin-rules.js';
@@ -42,7 +43,7 @@ const state = {
   checkForm: new Map(), // 신청 id → 05 재고 기록 칸의 직전 종류·통화·사이즈
   moreOpen: new Set(), // 좁은 화면 05 「더 적기」를 펼쳐 둔 신청 id(다시 그려도 펼친 채로)
   caseErr: new Map(), // 신청 id → 사례 공개를 서버가 거절한 이유(스위치 아래 한 줄)
-  view: 'apps', // 신청 | items(확보 상품)
+  view: 'apps', // 신청 | items(확보 상품) | global(해외 신청)
   jumpToRecord: null, // 접힌 카드의 「재고 기록」 — 다음 그리기 때 그 카드 05 기록 칸으로
   localSettings: loadSettings(),
   settings: null,
@@ -342,6 +343,7 @@ async function loadServer() {
   state.server.members = list.data.members || [];
   state.server.loaded = true;
   itemsView.preload(); // 탭을 열기 전에도 확보 상품 건수·이름이 보이게(3차 QA B-4)
+  globalView.refresh(); // 해외 신청 건수 — 새로고침을 누를 때마다 다시 읽는다
   if (settings.ok) {
     const s = settings.data.settings;
     state.server.settings = { area: s.area || '', rates: parseRates(s.fxRates || {}), staleHours: Number(s.staleHours) || DEFAULT_STALE_HOURS, replyHours: Number(s.replyHours) || null };
@@ -412,6 +414,7 @@ function logout(clearMsg = true) {
   $('err-panel').hidden = true;
   useSettings();
   itemsView.reset();
+  globalView.reset();
   render(); // 감춘 화면에도 신청자 정보가 남지 않게 비운다
   showGate(clearMsg ? '로그아웃했습니다.' : '', 'info');
 }
@@ -463,7 +466,7 @@ function renderToolbar() {
 
   // 안내 줄(#src-note, role=status)은 두 화면이 같이 쓰는 한 곳 — 확보 상품 화면에서는 동작 결과만(15차 QA B-1)
   if (!state.msg) unpinNote();
-  if (state.view === 'items') {
+  if (state.view !== 'apps') {
     note(state.msg ? state.msg.kind : '', state.msg ? state.msg.text : '');
     if (state.msg && state.msg.fresh) pinNote();
     return;
@@ -1033,14 +1036,17 @@ function render() {
 // ── 화면 전환: 신청 | 확보 상품(바로 구매) ─────────────────
 // 확보 상품은 서버(DB)에서만 — 로그인한 세션 키로 부른다(신청 탭의 데이터 출처와 상관없이)
 const itemsView = createItemsView({ root: $('items-view'), h, ext, getApi: adminApi, onFail: serverFail, onNotice: (kind, text) => { flash(kind, text); renderToolbar(); }, onRender: () => { renderView(); if (state.view === 'apps') renderList(records()); } }); // 신청 카드의 확보 상품 이름도 같이
+// 해외 신청(global.html)도 서버에서만 — 오더 목록 · 줄 상태 · 방문 증빙 확인(admin-global.js)
+const globalView = createGlobalView({ root: $('global-view'), h, ext, getApi: adminApi, onFail: serverFail, onNotice: (kind, text) => { flash(kind, text); renderToolbar(); }, onRender: () => renderView() });
 function renderView() {
-  const items = state.view === 'items';
-  $('view-apps').setAttribute('aria-selected', String(!items));
-  $('view-items').setAttribute('aria-selected', String(items));
-  $('apps-view').hidden = items;
-  $('items-view').hidden = !items;
+  for (const v of ['apps', 'items', 'global']) {
+    $(`view-${v}`).setAttribute('aria-selected', String(state.view === v));
+    $(`${v}-view`).hidden = state.view !== v;
+  }
   const c = itemsView.count();
   $('count-items').textContent = c == null ? '—' : String(c);
+  const g = globalView.count();
+  $('count-global').textContent = g == null ? '—' : String(g);
 }
 function setView(v) {
   state.view = v;
@@ -1048,6 +1054,7 @@ function setView(v) {
   renderToolbar();
   renderView();
   if (v === 'items') itemsView.show();
+  if (v === 'global') globalView.show();
 }
 // 신청 카드의 「확보 상품 →」 — 확보 상품 화면으로 가서 그 카드를 펼친다
 function openItem(id) {
@@ -1224,6 +1231,7 @@ function initToolbar() {
 
 $('view-apps').addEventListener('click', () => setView('apps'));
 $('view-items').addEventListener('click', () => setView('items'));
+$('view-global').addEventListener('click', () => setView('global'));
 // 머리 높이(좁은 화면 · 글자 크기마다 다름) — 붙는 안내 줄이 머리 바로 아래에 오게(15차 QA B-1)
 const siteHead = document.querySelector('.site-header');
 if (siteHead && 'ResizeObserver' in window) new ResizeObserver(() => document.documentElement.style.setProperty('--head-h', `${siteHead.offsetHeight}px`)).observe(siteHead);

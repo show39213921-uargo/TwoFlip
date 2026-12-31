@@ -342,6 +342,41 @@
 .status-sel.item-status[data-status="reserved"] { border-color: var(--focus); }
 .status-sel.item-status[data-status="hidden"], .status-sel.item-status[data-status="sold"] { color: var(--ink-3); }
 
+/* ── 해외 신청(admin-global.js) — 오더 카드 · 상품 줄 ───────────── */
+.global-card > summary { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; }
+.g-order-status { margin: 0; font-size: .78rem; padding: 4px 9px; white-space: nowrap; }
+.g-order-status[data-status="received"] { color: var(--on-lime); background: var(--lime); border-color: transparent; }
+.g-order-status[data-status="quoted"], .g-order-status[data-status="securing"] { color: var(--ink); border-color: var(--focus); }
+.g-order-status[data-status="ready"], .g-order-status[data-status="completed"] { color: var(--ok); background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.g-filters { margin-top: 10px; }
+.g-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.g-line { border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+.g-line[data-status="unavailable"], .g-line[data-status="declined"], .g-line[data-status="canceled"] { background: var(--surface-2); }
+.g-line-head { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 12px; align-items: start; }
+.g-line-prod { min-width: 0; }
+.g-product { overflow-wrap: anywhere; white-space: normal; }
+.g-line-status[data-status="secured"], .g-line-status[data-status="handed"] { border-color: var(--ok); color: var(--ok); }
+.g-line-status[data-status="available"], .g-line-status[data-status="confirmed"] { border-color: var(--focus); }
+.g-line-status[data-status="unavailable"], .g-line-status[data-status="declined"], .g-line-status[data-status="canceled"] { color: var(--ink-3); }
+.g-line .row-actions { margin-top: 10px; align-items: center; }
+.g-who { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0 0 12px; font-size: .88rem; }
+.g-who dt { color: var(--ink-3); font-weight: 600; }
+.g-who dd { margin: 0; overflow-wrap: anywhere; }
+.g-who .g-memo { white-space: pre-wrap; }
+.g-proof { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--line); }
+.g-proof .btn-sm { white-space: nowrap; }
+.g-memo-box { display: grid; gap: 4px; margin-bottom: 8px; }
+.g-memo-box textarea { font: inherit; font-size: .9rem; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink); resize: vertical; min-width: 0; }
+@media (max-width: 560px) {
+  .global-card > summary { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "prod status" "count count"; }
+  .global-card > summary .sum-prod { grid-area: prod; }
+  .global-card > summary .g-sum-count { grid-area: count; display: flex; gap: 10px; }
+  .global-card > summary .g-order-status { grid-area: status; align-self: start; }
+  .g-line-head { grid-template-columns: minmax(0, 1fr); }
+  .g-proof { flex-direction: column; align-items: stretch; }
+  .g-memo-box textarea, .g-filters select, .g-filters input { font-size: 16px; }
+}
+
 @media (max-width: 560px) {
   .item-form-grid { grid-template-columns: 1fr; }
   .item-form-grid input, .item-form-grid select, .item-register select { min-height: 44px; }
