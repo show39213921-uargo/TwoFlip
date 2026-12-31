@@ -33,17 +33,25 @@ export const lineStatusLabel = (key) => labelOf(LINE_STATUSES, key);
 export const orderStatusLabel = (key) => labelOf(ORDER_STATUSES, key);
 export const deliveryLabel = (key) => (key === 'pickup' ? '한국에서 수령' : key === 'ship' ? '해외 배송' : String(key ?? ''));
 
+// 조사 — 앞말의 받침에 맞춘다(「확보」로 · 「건넴」으로, 사입가는 · 가격은). 한글이 아니면 받침 없는 쪽으로
+const batchim = (word) => { const c = String(word).charCodeAt(String(word).length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; };
+export const josaRo = (word) => (batchim(word) === 0 || batchim(word) === 8 ? '로' : '으로'); // ㄹ 받침도 「로」
+export const josaNeun = (word) => (batchim(word) === 0 ? '는' : '은');
+
 export const ADMIN_GLOBAL_LIMITS = { adminMemo: 500, source: 120, note: 500, priceMax: 100000000 };
 
-// 「3줄 · 살 줄 2 · 확보 1」 — 살 줄이 전체와 같으면 줄이고, 확보 · 건넴은 있을 때만
+// 「3줄 · 살 줄 2 · 확보 1」 — 살 줄이 전체와 같으면 줄이고, 확보 · 건넴은 있을 때만.
+// 서버의 secured 는 건넨 줄까지 센 값이라, 화면에서는 「확보(아직 안 건넴)」와 「건넴」으로 나눠 보인다(1차 QA — 한 줄이 두 번 세어져 보였다)
 export function countsText(counts) {
   const c = counts || {};
   const total = Number(c.total) || 0;
   const live = Number(c.live) || 0;
   const parts = [`${total}줄`];
   if (live !== total) parts.push(`살 줄 ${live}`);
-  if (c.secured) parts.push(`확보 ${c.secured}`);
-  if (c.handed) parts.push(`건넴 ${c.handed}`);
+  const handed = Number(c.handed) || 0;
+  const held = Math.max(0, (Number(c.secured) || 0) - handed);
+  if (held) parts.push(`확보 ${held}`);
+  if (handed) parts.push(`건넴 ${handed}`);
   return parts.join(' · ');
 }
 
@@ -57,7 +65,7 @@ export function visitText(o) {
 export function parsePrice(text, label = '가격') {
   const s = String(text ?? '').trim().replace(/[,\s]/g, '').replace(/원$/, '');
   if (s === '') return { ok: true, value: null };
-  if (!/^\d{1,9}$/.test(s) || Number(s) > ADMIN_GLOBAL_LIMITS.priceMax) return { ok: false, error: `${label}은 0 이상의 정수(원)로 적어 주세요.` };
+  if (!/^\d{1,9}$/.test(s) || Number(s) > ADMIN_GLOBAL_LIMITS.priceMax) return { ok: false, error: `${label}${josaNeun(label)} 0 이상의 정수(원)로 적어 주세요.` };
   return { ok: true, value: Number(s) };
 }
 
@@ -68,7 +76,7 @@ export function linePatch(before, form) {
   const value = {};
   for (const [key, max, label] of [['source', L.source, '구매처'], ['note', L.note, '메모']]) {
     const now = String(form[key] ?? '').trim();
-    if (now.length > max) errors[key] = `${label}는 ${max}자 이내로 적어 주세요.`;
+    if (now.length > max) errors[key] = `${label}${josaNeun(label)} ${max}자 이내로 적어 주세요.`;
     else if (now !== String(before[key] ?? '')) value[key] = now;
   }
   for (const [key, label] of [['costPrice', '사입가'], ['quotePrice', '알릴 가격']]) {
@@ -103,7 +111,8 @@ export const mailtoUrl = (email) => (typeof email === 'string' && /^[^\s@?&]+@[^
 
 // 안내 줄 문장 — 접수번호와 줄 번호만. 이름 · 이메일 · 상품 글자 · 가격은 넣지 않는다(화면 낭독기 · 어깨 너머)
 export const globalNotes = {
-  lineStatus: (o, it, key) => `해외 신청 ${o.id} · ${it.lineNo}번 줄을 「${lineStatusLabel(key)}」으로 바꿨습니다.`,
+  lineStatus: (o, it, key) => `해외 신청 ${o.id} · ${it.lineNo}번 줄을 「${lineStatusLabel(key)}」${josaRo(lineStatusLabel(key))} 바꿨습니다.`,
+  lineInvalid: (o, it) => `해외 신청 ${o.id} · ${it.lineNo}번 줄을 저장하지 않았습니다 — 칸 아래 안내를 확인해 주세요.`,
   lineSaved: (o, it) => `해외 신청 ${o.id} · ${it.lineNo}번 줄을 저장했습니다.`,
   lineNoChange: (o, it) => `해외 신청 ${o.id} · ${it.lineNo}번 줄은 바뀐 것이 없습니다.`,
   proof: (o, on) => `해외 신청 ${o.id} — 방문 증빙 ${on ? '확인함으로 표시했습니다' : '확인 표시를 지웠습니다'}.`,

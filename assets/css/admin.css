@@ -344,6 +344,8 @@
 
 /* ── 해외 신청(admin-global.js) — 오더 카드 · 상품 줄 ───────────── */
 .global-card > summary { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; }
+.g-sum-tags { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.g-sum-tags .tag { margin: 0; white-space: nowrap; }
 .g-order-status { margin: 0; font-size: .78rem; padding: 4px 9px; white-space: nowrap; }
 .g-order-status[data-status="received"] { color: var(--on-lime); background: var(--lime); border-color: transparent; }
 .g-order-status[data-status="quoted"], .g-order-status[data-status="securing"] { color: var(--ink); border-color: var(--focus); }
@@ -371,7 +373,7 @@
   .global-card > summary { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "prod status" "count count"; }
   .global-card > summary .sum-prod { grid-area: prod; }
   .global-card > summary .g-sum-count { grid-area: count; display: flex; gap: 10px; }
-  .global-card > summary .g-order-status { grid-area: status; align-self: start; }
+  .global-card > summary .g-sum-tags { grid-area: status; align-self: start; flex-direction: column; align-items: flex-end; }
   .g-line-head { grid-template-columns: minmax(0, 1fr); }
   .g-proof { flex-direction: column; align-items: stretch; }
   .g-memo-box textarea, .g-filters select, .g-filters input { font-size: 16px; }
