@@ -270,6 +270,13 @@ test('global.html — 영어 화면 · 본문 바로가기 · 푸터 다섯(지�
   }
 });
 
+test('완료 · 닫힘 카드 — 문장은 제목처럼 왼쪽, 버튼 위에 여백(문장과 버튼이 붙지 않게)', () => {
+  const css = readFileSync('assets/css/app.css', 'utf8');
+  assert.match(css, /#global-done \.st-line, #global-closed \.st-line \{ text-align: left; margin-top: var\(--sp-2\); \}/);
+  assert.match(css, /#global-done \.btn \{ margin-top: var\(--sp-5\); \}/);
+  assert.match(css, /\.st-line \{ margin: 0; text-align: center;/); // 진행 상황 화면(status.html)은 그대로
+});
+
 test('해외 신청은 기본으로 닫혀 있다 — GLOBAL_OPEN 은 백엔드가 올라간 뒤에만 켠다', () => {
   assert.match(readFileSync('assets/js/config.js', 'utf8'), /const GLOBAL_OPEN = false;/);
 });

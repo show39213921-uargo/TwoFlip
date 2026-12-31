@@ -664,4 +664,8 @@ textarea { resize: vertical; min-height: 88px; }
 .g-item-remove[hidden] { display: none; }
 .g-items-foot { margin-bottom: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
 .g-items-foot .btn { min-height: 44px; }
+/* 해외 신청의 완료 · 닫힘 카드 — .st-line 은 진행 상황 화면(status.html)용이라 가운데 정렬 · 여백 0 이다.
+   여기서는 제목과 같은 왼쪽에 맞추고, 문장 사이와 버튼 위에 여백을 둔다(문장과 버튼이 붙어 보였다) */
+#global-done .st-line, #global-closed .st-line { text-align: left; margin-top: var(--sp-2); }
+#global-done .btn { margin-top: var(--sp-5); }
 @media (max-width: 560px) { .nav-global { display: none; } }
