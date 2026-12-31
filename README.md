@@ -55,6 +55,8 @@ share/<이름>/              메뉴에 걸지 않고 주소로만 여는 문서(
 test/site-files.test.js    맨 위 페이지 · share 폴더가 배포 복사 목록(pages.yml)과 로컬 서버 공개 목록에 모두 있는지
 assets/js/shop.js          바로 구매 — 확보 상품 목록 · 구매 요청 시트(목록을 못 받으면 이유와 「신청하기」 안내)
 assets/js/admin-items.js   관리자 「확보 상품」 — 등록 · 공개 상태 · 판매가 · 구매 요청 중 하나를 골라 예약
+assets/js/admin-global.js  관리자 「해외 신청」 — 오더 목록 · 상품 줄 상태 · 구매처와 가격 · 방문 증빙 확인(파일은 올리지 않는다, 이메일로 받아 「확인함」만)
+assets/js/global-admin-view.js 해외 신청 관리 화면 값 · 입력 검증(순수) — 줄 상태 9종 · 오더 상태 7종 이름은 백엔드와 같다
 assets/js/items-view.js    바로 구매 화면 값 · 입력 검증(순수, 백엔드 validateItem 과 같은 규칙)
 assets/demo/sample-items.json  테스트 모드(?demo=1) 바로 구매 샘플 3개(판매 중 · 가격 문의 · 예약 중)
 assets/demo/sample-cases.json  테스트 모드 최근 진행 사례 샘플 3개(「[샘플]」 — 찾음 둘(사진 있음 · 사진 없음) · 못 찾음 하나)

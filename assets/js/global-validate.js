@@ -5,24 +5,14 @@
 // 신청 한 건(오더)에 상품을 여러 줄 담는다(12-31) — items[] 의 줄마다 상품 · 옵션 · 수량 · 희망가. 받는 방법 · 연락처는 오더에 하나.
 // 사유도 줄마다 따로 준다: errors.items[i] = { product, option, quantity, budget }(문제없는 줄은 빈 객체), 줄 수 문제는 errors.itemCount.
 // 배송지 주소는 받지 않는다 — 견적을 확인한 뒤에 따로 받는다(신청 단계에서는 개인정보를 덜 모은다).
-// 한국에서 수령(pickup)이면 방문 일정(도착 · 출국 날짜)과 증빙 파일(항공권 · 예약 확인서)을 같이 받는다 —
-// 사 둔 뒤에 찾으러 오지 않는 일을 줄이려는 것(12-30 재영 결정). 파일은 payload 에 넣지 않고 전송 때 따로 붙인다.
+// 한국에서 수령(pickup)이면 방문 일정(도착 · 출국 날짜)을 같이 받는다 — 사 둔 뒤에 찾으러 오지 않는 일을 줄이려는 것(12-30 재영 결정).
+// 증빙 파일(항공권 · 예약 확인서)은 이 화면에서 받지 않는다(12-31) — 서버에 여행 서류를 두지 않고, 접수 뒤 이메일로 받아 확인한다.
 
 export const GLOBAL_LIMITS = { product: 500, option: 60, budget: 40, country: 56, name: 60, email: 120, instagram: 30, memo: 500, quantityMax: 10, itemsMax: 10 };
 export const DELIVERY = ['ship', 'pickup'];
-export const PROOF = { maxBytes: 5 * 1024 * 1024, types: ['application/pdf', 'image/jpeg', 'image/png'] };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (s) => DATE_RE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
-
-// 방문 증빙 파일 — { name, size, type } 만 본다(브라우저 File 도 같은 모양). 문제가 없으면 ''
-export function proofError(file) {
-  if (!file || !file.name) return 'Please attach your flight ticket or booking for your trip to Korea.';
-  if (!PROOF.types.includes(file.type)) return 'Please attach a PDF, JPG or PNG file.';
-  if (!(file.size > 0)) return 'This file is empty. Please choose another file.';
-  if (file.size > PROOF.maxBytes) return 'Please attach a file under 5 MB.';
-  return '';
-}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const INSTAGRAM_RE = /^[A-Za-z0-9._]{1,30}$/;
@@ -84,7 +74,7 @@ export function validateGlobalRequest(input = {}, { today = new Date().toISOStri
   const delivery = str(input.delivery);
   if (!DELIVERY.includes(delivery)) errors.delivery = 'Please choose how you want to receive it.';
 
-  // 한국에서 수령일 때만 — 방문 일정과 증빙 파일. 해외 배송이면 보내 온 값이 있어도 버린다
+  // 한국에서 수령일 때만 — 방문 일정. 해외 배송이면 보내 온 값이 있어도 버린다
   let visitFrom = '';
   let visitTo = '';
   if (delivery === 'pickup') {
@@ -94,8 +84,6 @@ export function validateGlobalRequest(input = {}, { today = new Date().toISOStri
     if (!isDate(visitTo)) errors.visitTo = 'Please enter the date you leave Korea.';
     else if (isDate(visitFrom) && visitTo < visitFrom) errors.visitTo = 'The leaving date is before the arrival date.';
     else if (visitTo < today) errors.visitTo = 'These dates have already passed.';
-    const pe = proofError(input.proof);
-    if (pe) errors.proof = pe;
   }
 
   const country = str(input.country);

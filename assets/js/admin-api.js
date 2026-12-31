@@ -56,6 +56,11 @@ export function createAdminClient({ baseUrl, key, fetchImpl = globalThis.fetch, 
     errors: () => call('GET', '/admin/errors'),
     deleteQaErrors: () => call('DELETE', '/admin/errors/qa'), // 19차 U-3 — [QA] 오류 기록만
     // 4단계 — 진행 상황 확인 링크 토큰(같은 신청이면 늘 같은 값) · 「연락 보냄」 기록(kind: found | not_found)
+    // 해외 고객 신청(12-31) — 오더 1 : 상품 줄 N. 계약은 docs/api-contract.md 「관리자 — 해외 오더」
+    listGlobalOrders: () => call('GET', '/admin/global/orders'),
+    patchGlobalOrder: (id, patch) => call('PATCH', `/admin/global/orders/${enc(id)}`, patch),
+    deleteGlobalOrder: (id) => call('DELETE', `/admin/global/orders/${enc(id)}`),
+    patchGlobalItem: (itemId, patch) => call('PATCH', `/admin/global/items/${enc(itemId)}`, patch),
     statusLink: (id) => call('GET', `/admin/applications/${enc(id)}/status-link`),
     recordContact: (id, kind) => call('PUT', `/admin/applications/${enc(id)}/contact`, { kind }),
   };

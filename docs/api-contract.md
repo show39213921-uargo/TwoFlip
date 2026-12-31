@@ -197,11 +197,11 @@ DB 저장일 때만 열린다 — 서버에 표(`twoflip_items`)가 아직 없�
 - `PUT /admin/applications/{id}/contact` `{ kind: found | not_found }` → `{ application }` — 「연락 보냄」 시각을 남긴다. 신청 행에 `contact: { kind, at }` · `reply: { answer, at }`(없으면 null)이 붙는다.
 - `GET/PUT /admin/settings` 에 `replyHours`(1~168 정수, `null` · `''` = 없음).
 
-## 해외 고객 신청 — 12-30(초안 · 백엔드 미구현)
+## 해외 고객 신청 — 12-31(백엔드 구현됨 · 신청서는 아직 닫힘)
 
 해외 고객이 한국 상품을 신청하는 영어 페이지 `global.html`(`assets/js/global.js` · 검증 `assets/js/global-validate.js`).
-**백엔드에 아직 없다.** 화면은 `assets/js/config.js` 의 `GLOBAL_OPEN = false` 인 동안 「Opening soon」 만 보이고 이 API 를 부르지 않는다(테스트 모드 `?demo=1` 은 이 브라우저에만 저장).
-아래 엔드포인트와 저장 표를 `twoflip_backend` 에 올리고 배포 점검을 통과한 뒤에 `GLOBAL_OPEN` 을 켠다.
+백엔드(`twoflip_backend` `src/Overseas/`)에 접수 주소와 관리자 주소가 올라갔다(12-31). 화면은 `assets/js/config.js` 의 `GLOBAL_OPEN = false` 인 동안 「Opening soon」 만 보이고 이 API 를 부르지 않는다(테스트 모드 `?demo=1` 은 이 브라우저에만 저장).
+`GLOBAL_OPEN` 은 저장 표(`twoflip_global_orders` · `twoflip_global_order_items`)를 만들고 배포 점검을 통과한 뒤에 켠다. 표가 없으면 아래 주소는 `503 global_unavailable` 을 준다.
 
 ### `POST /global/applications`
 
@@ -216,7 +216,7 @@ DB 저장일 때만 열린다 — 서버에 표(`twoflip_items`)가 아직 없�
 | `items[].quantity` | number | 1~10 정수(그 줄 상품의 개수) |
 | `items[].budget` | string | 0~40자. 그 줄의 희망가 상한(통화를 같이 적는 자유 입력) |
 | `delivery` | string | `ship`(해외 배송) \| `pickup`(한국에서 수령) |
-| `visitFrom` · `visitTo` | string | `pickup` 일 때만 필수. `YYYY-MM-DD`, 출국이 도착보다 앞이면 안 되고 출국일이 오늘보다 앞이면 안 된다. `ship` 이면 빈 문자열 |
+| `visitFrom` · `visitTo` | string | `pickup` 일 때만 필수. `YYYY-MM-DD`, 출국이 도착보다 앞이면 안 되고 출국일이 오늘보다 앞이면 안 된다(서버는 가장 늦은 시간대의 오늘을 기준으로 본다 — 고객 PC 날짜와 하루 어긋나도 막지 않게). `ship` 이면 빈 문자열 |
 | `country` | string | 2~56자 |
 | `name` | string | 1~60자 |
 | `email` | string | 이메일 모양, 120자 이내 |
@@ -226,20 +226,54 @@ DB 저장일 때만 열린다 — 서버에 표(`twoflip_items`)가 아직 없�
 
 - 응답은 `POST /applications` 와 같다: `201 { id, status, receivedAt }` — `id` 가 없으면 화면은 접수됐다고 보이지 않는다. 실패는 `{ error: { code, message, fields } }`, **`message` · `fields` 는 영어로** 준다(이 페이지는 영어 화면).
 - 상품 줄의 사유는 `fields.items` 에 **줄 순서 그대로** 배열로 준다: `[{}, { "product": "…", "quantity": "…" }, {}]` — 문제없는 줄은 빈 객체(화면이 순서로 그 줄 아래에 적는다). 줄 수 문제(0줄 · 10줄 초과 · 배열 아님)는 `fields.itemCount` 에 한 문장.
-- 줄마다의 상태(확인 중 · 구할 수 있음 · 확보 등), 줄에서 계산하는 오더 상태, 픽업 장소 · 일정은 **아직 계약에 없다** — 백엔드 단계에서 정한다. 이번 변경은 받는 모양까지다.
-- 요청량 제한 · 봇 함정(`website`) · CORS 는 `POST /applications` 와 같은 기준.
-- **배송지 주소는 이 단계에서 받지 않는다** — 견적을 확인한 뒤에 따로 받는다. 저장하는 개인정보는 이름 · 이메일 · 국가 · 인스타그램 아이디, 그리고 한국에서 수령일 때의 방문 일정 · 증빙 파일.
+- 본문은 `application/json` 만 받는다(32KB 까지). `multipart/form-data` 는 `400 bad_json`.
+- 줄마다의 상태와 줄에서 계산하는 오더 상태는 아래 「관리자 — 해외 오더」에 있다. 픽업 장소 · 일정 · 고객 조회는 **아직 계약에 없다**.
+- 요청량 제한은 같은 IP 10분 5회(KREAM 신청과 따로 센다). 봇 함정(`website`) · CORS 는 `POST /applications` 와 같은 기준.
+- **배송지 주소는 이 단계에서 받지 않는다** — 견적을 확인한 뒤에 따로 받는다. 저장하는 개인정보는 이름 · 이메일 · 국가 · 인스타그램 아이디, 그리고 한국에서 수령일 때의 방문 일정(날짜 둘).
 
-### 한국에서 수령 — 방문 증빙 파일(12-30 재영 결정)
+### 한국에서 수령 — 방문 증빙은 파일로 받지 않는다(12-31 재영 결정)
 
-사 둔 뒤에 찾으러 오지 않는 일을 줄이려고, `pickup` 신청은 한국 방문을 보여 주는 파일(항공권 · 예약 확인서)을 같이 받는다.
+사 둔 뒤에 찾으러 오지 않는 일을 줄이려고 `pickup` 신청은 한국 방문을 확인한다. 12-30 초안은 신청서에서 파일(항공권 · 예약 확인서)을 올려 받는 것이었는데, **여행 서류를 DB 와 서버에 두지 않기로 해서 없앴다.**
 
-- 파일이 있으면 본문은 `multipart/form-data`: `data`(위 표의 JSON 을 문자열로) + `proof`(파일 하나). 파일이 없는 `ship` 은 지금처럼 `application/json`.
-- 파일 규칙(화면 `global-validate.js` 의 `PROOF` 와 같게, 서버가 다시 검사): PDF · JPG · PNG, 5MB 이하, 빈 파일 아님. 종류는 확장자 · 보낸 `Content-Type` 이 아니라 **파일 머리 바이트**로 확인한다. `pickup` 인데 파일이 없으면 422 `fields.proof`.
-- **저장**: 웹루트 밖, 원래 파일 이름을 쓰지 않고 신청 번호로 이름을 바꿔서. 공개 주소로 내려받을 수 없고 관리자 세션으로만 연다. 응답 · 로그 · 오류 기록에 파일 이름과 내용을 남기지 않는다.
-- 여권 번호 · 결제 번호가 든 여행 서류다. 화면은 「가려도 된다」고 안내한다. **어느 서버 · 어느 저장소에 둘지와 지우는 시점(수령 완료 · 취소 뒤 며칠)은 결정 대기** — 회사 서버 · 회사 DB 에 두지 않는 쪽을 먼저 정한 뒤에 만든다.
-- 저장 자리는 KREAM 신청 표와 따로 둔다(칸이 다르다 — `kream_url` · `phone` 이 없다). 표 이름 · 관리자 목록 · 보관 기간은 백엔드 작업 때 정한다.
+- 신청서에는 파일 칸이 없다. 도착일 · 출국일만 받고, 「접수 뒤 이메일로 요청한다」는 안내만 보인다.
+- 운영자가 접수 뒤 이메일로 항공권 · 예약 확인서를 받아 눈으로 확인하고, 관리자 화면에서 「증빙 확인함」을 누른다. 서버에는 **확인한 시각과 누른 사람만** 남는다(`proofCheckedAt`).
+- 받은 메일의 첨부를 서버 · 레포 · 메신저로 옮기지 않는다. 지우는 시점(수령 완료 · 취소 뒤 며칠)은 결정 대기.
 - 결정 대기: 가격 · 수수료 · 결제 수단 · 배송 가능 국가 — 정해질 때까지 화면에 적지 않는다.
+
+### 관리자 — 해외 오더(12-31)
+
+로그인(`X-TwoFlip-Key`) 뒤에만. 읽기 전용 계정(`-reader`)은 `403 reader_only` — 이름 · 이메일이 든 목록이라 피드로 내보내지 않는다. 문구는 한국어.
+
+| | |
+|---|---|
+| `GET /admin/global/orders` | `{ orders[] }` 최신 300건 |
+| `PATCH /admin/global/orders/{id}` | `{ adminMemo?, proofChecked? }` → `{ order }`. `proofChecked`: `true` = 지금 확인함, `false` = 지움 |
+| `DELETE /admin/global/orders/{id}` | 오더와 줄을 같이 삭제 → `{ ok: true }` |
+| `PATCH /admin/global/items/{itemId}` | `{ status?, source?, costPrice?, quotePrice?, note? }` → 그 줄이 든 `{ order }` |
+
+오더 한 건의 모양:
+
+```json
+{
+  "id": "go1a2b3c4d", "status": "reviewing",
+  "counts": { "total": 2, "live": 2, "secured": 0, "handed": 0 },
+  "delivery": "pickup", "visitFrom": "2027-01-10", "visitTo": "2027-01-15",
+  "country": "Japan", "name": "…", "email": "…", "instagram": "", "memo": "",
+  "adminMemo": "", "proofCheckedAt": null,
+  "receivedAt": "2026-12-31T03:00:00Z", "updatedAt": "2026-12-31T03:00:05Z",
+  "items": [
+    { "id": 1, "lineNo": 1, "product": "…", "productUrl": null, "option": "M", "quantity": 2, "budget": "USD 80",
+      "status": "available", "source": "", "costPrice": null, "quotePrice": 18000, "note": "", "updatedAt": "…" }
+  ]
+}
+```
+
+- **줄 상태**(`items[].status`): `requested`(신청됨) → `checking`(확인 중) → `available`(구할 수 있음) | `unavailable`(못 구함) → `confirmed`(고객이 사겠다) | `declined`(안 산다) → `secured`(확보) → `handed`(건넴), 그리고 `canceled`(취소). 서버는 순서를 강제하지 않는다.
+- **오더 상태**(`status`)는 저장하지 않고 줄에서 계산한다. 못 구함 · 안 산다 · 취소인 줄은 빼고 본다:
+  `received`(모든 줄이 신청됨) · `reviewing`(안 본 줄이나 확인 중인 줄이 있음) · `quoted`(구할 수 있음 — 고객 답 대기) · `securing`(사겠다는 줄을 사는 중) · `ready`(고른 줄을 전부 확보) · `completed`(고른 줄을 전부 건넴) · `closed`(살 줄이 없음).
+- `counts`: `total` 전체 줄 · `live` 살 줄 · `secured` 확보했거나 건넨 줄 · `handed` 건넨 줄 — 「3줄 중 2줄 확보」처럼 보인다.
+- `source` 구매처 0~120자 · `note` 운영자 메모 0~500자 · `adminMemo` 0~500자. `costPrice`(사입가) · `quotePrice`(고객에게 알릴 가격)는 원 단위 정수 0~1억 또는 `null`(비움). 보내지 않은 칸은 그대로 둔다.
+- 실패는 `422 { error: { code: "invalid", message, fields } }`, 없는 오더 · 줄은 `404`.
 
 ## 보안 — API 쪽에서 반드시
 

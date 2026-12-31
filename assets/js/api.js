@@ -96,15 +96,9 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
   }
 
   // 해외 고객 신청(global.html) — 상품 주소나 이름 · 옵션 · 수량 · 국가 · 이메일. 계약은 docs/api-contract.md 「해외 고객 신청」
-  // 한국에서 수령이면 방문 증빙 파일을 같이 보낸다 — multipart: data(JSON 문자열) + proof(파일). 올리는 시간을 봐서 60초까지 기다린다
-  async function submitGlobalApplication(payload, proofFile) {
-    let body = payload;
-    if (proofFile) {
-      body = new FormData();
-      body.append('data', JSON.stringify(payload));
-      body.append('proof', proofFile, proofFile.name);
-    }
-    const r = await request('POST', '/global/applications', body, proofFile ? { timeoutMs: 60000 } : {});
+  // 본문은 JSON 만 — 방문 증빙 파일은 보내지 않는다(12-31. 서버가 받지 않는다)
+  async function submitGlobalApplication(payload) {
+    const r = await request('POST', '/global/applications', payload);
     if (r.ok && !(r.data && r.data.id)) return fail('invalid_response', '접수 확인 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.');
     return r;
   }

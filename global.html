@@ -109,7 +109,7 @@
             </div>
           </div>
 
-          <!-- 한국에서 수령일 때만(global.js 가 연다) — 방문 일정과 증빙. 사 둔 뒤에 찾으러 오지 않는 일을 줄이려는 것 -->
+          <!-- 한국에서 수령일 때만(global.js 가 연다) — 방문 일정. 사 둔 뒤에 찾으러 오지 않는 일을 줄이려는 것 -->
           <div id="g-pickup" hidden>
             <div class="row-pair">
               <div class="field">
@@ -123,11 +123,9 @@
                 <p class="error" data-error-for="visitTo" aria-live="polite"></p>
               </div>
             </div>
+            <!-- 방문 증빙 파일은 이 화면에서 받지 않는다(12-31) — 접수 뒤 이메일로 요청한다 -->
             <div class="field">
-              <label for="g-proof">Proof of your trip</label>
-              <input id="g-proof" name="proof" type="file" accept="application/pdf,image/jpeg,image/png" aria-describedby="g-proof-hint">
-              <p class="hint" id="g-proof-hint">Flight ticket or booking that shows your name and dates. PDF, JPG or PNG, under 5 MB. You can cover passport and payment numbers.</p>
-              <p class="error" data-error-for="proof" aria-live="polite"></p>
+              <p class="hint" id="g-proof-note">After you send this request, we will email you and ask for a flight ticket or booking that shows your name and dates. No upload is needed here.</p>
             </div>
           </div>
 
