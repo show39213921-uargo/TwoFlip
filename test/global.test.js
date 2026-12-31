@@ -1,39 +1,83 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateGlobalRequest, productUrlOf, globalErrorMessage, proofError, GLOBAL_LIMITS, PROOF } from '../assets/js/global-validate.js';
+import { validateGlobalRequest, validateGlobalItem, productUrlOf, globalErrorMessage, proofError, GLOBAL_LIMITS, PROOF } from '../assets/js/global-validate.js';
 import { createApiClient } from '../assets/js/api.js';
 import { createLocalGlobalApi, GLOBAL_STORAGE_KEY } from '../assets/js/local-api.js';
 import { createLocalStore, STORAGE_KEY } from '../assets/js/local-store.js';
 
 // 해외 고객 신청(global.html · 12-30) — 검증 규칙 · 전송 · 테스트 모드 저장 · 메뉴 연결
+// 12-31: 신청 한 건에 상품 여러 줄(items[]) — 줄마다 검사하고 사유도 줄마다 준다
 
+const item = { product: ' https://www.example.co.kr/goods/123?color=black ', option: 'M / Black', quantity: '2', budget: 'USD 200' };
 const good = {
-  product: ' https://www.example.co.kr/goods/123?color=black ', option: 'M / Black', quantity: '2', budget: 'USD 200',
+  items: [item],
   delivery: 'ship', country: 'Japan', name: 'Hana Sato', email: 'hana@example.com', instagram: '@hana.s_01', memo: '', consent: true,
 };
+const withItem = (over) => ({ ...good, items: [{ ...item, ...over }] });
 
 test('모든 칸이 맞으면 통과 — 앞뒤 공백 · 인스타 @ 를 떼고 수량은 숫자로', () => {
   const r = validateGlobalRequest(good);
   assert.equal(r.ok, true);
   assert.deepEqual(r.payload, {
-    product: 'https://www.example.co.kr/goods/123?color=black', productUrl: 'https://www.example.co.kr/goods/123?color=black',
-    option: 'M / Black', quantity: 2, budget: 'USD 200', delivery: 'ship', visitFrom: '', visitTo: '', country: 'Japan',
+    items: [{
+      product: 'https://www.example.co.kr/goods/123?color=black', productUrl: 'https://www.example.co.kr/goods/123?color=black',
+      option: 'M / Black', quantity: 2, budget: 'USD 200',
+    }],
+    delivery: 'ship', visitFrom: '', visitTo: '', country: 'Japan',
     name: 'Hana Sato', email: 'hana@example.com', instagram: 'hana.s_01', memo: '', consent: true,
   });
 });
 
-test('상품 칸은 주소가 아니어도 받는다(이름) — 그때 productUrl 은 null', () => {
-  const r = validateGlobalRequest({ ...good, product: 'Brand X wool coat 2026 FW' });
+test('상품 여러 줄 — 줄 순서 그대로 payload.items 에 실린다(주소 줄 · 이름 줄이 섞여도)', () => {
+  const r = validateGlobalRequest({ ...good, items: [item, { product: 'Album X (ver. B)', option: 'Random', quantity: '1', budget: '' }, { ...item, quantity: 10 }] });
   assert.equal(r.ok, true);
-  assert.equal(r.payload.productUrl, null);
+  assert.equal(r.payload.items.length, 3);
+  assert.deepEqual(r.payload.items[1], { product: 'Album X (ver. B)', productUrl: null, option: 'Random', quantity: 1, budget: '' });
+  assert.equal(r.payload.items[2].quantity, 10);
+  assert.equal('product' in r.payload, false); // 옛 모양(오더에 상품 하나)은 남기지 않는다
+});
+
+test('상품 여러 줄 — 사유는 줄마다 따로, 문제없는 줄은 빈 객체(화면이 순서로 맞춘다)', () => {
+  const r = validateGlobalRequest({ ...good, items: [item, { product: '', option: 'M', quantity: '0', budget: '' }, item] });
+  assert.equal(r.ok, false);
+  assert.equal(r.payload, null);
+  assert.deepEqual(Object.keys(r.errors), ['items']);
+  assert.equal(r.errors.items.length, 3);
+  assert.deepEqual(r.errors.items[0], {});
+  assert.deepEqual(Object.keys(r.errors.items[1]).sort(), ['product', 'quantity']);
+  assert.deepEqual(r.errors.items[2], {});
+});
+
+test('상품 줄 수 — 0줄 · 줄이 배열이 아님 · 10줄 초과는 itemCount 사유(줄별 사유는 내지 않는다)', () => {
+  for (const items of [[], undefined, null, 'x', { 0: item }]) {
+    const r = validateGlobalRequest({ ...good, items });
+    assert.match(r.errors.itemCount, /at least one/, JSON.stringify(items));
+    assert.equal('items' in r.errors, false);
+  }
+  const many = (n) => Array.from({ length: n }, () => item);
+  assert.equal(validateGlobalRequest({ ...good, items: many(GLOBAL_LIMITS.itemsMax) }).ok, true);
+  const over = validateGlobalRequest({ ...good, items: many(GLOBAL_LIMITS.itemsMax + 1) });
+  assert.match(over.errors.itemCount, /10 items or fewer/);
+  assert.equal('items' in over.errors, false);
+});
+
+test('상품 줄이 객체가 아니어도 죽지 않는다 — 필수 칸 사유로 돌려준다', () => {
+  for (const bad of [null, 'x', 3, []]) assert.deepEqual(Object.keys(validateGlobalItem(bad).errors).sort(), ['option', 'product', 'quantity']);
+  assert.equal(validateGlobalRequest({ ...good, items: [null] }).ok, false);
+});
+
+test('상품 칸은 주소가 아니어도 받는다(이름) — 그때 productUrl 은 null', () => {
+  const r = validateGlobalRequest(withItem({ product: 'Brand X wool coat 2026 FW' }));
+  assert.equal(r.ok, true);
+  assert.equal(r.payload.items[0].productUrl, null);
   assert.equal(productUrlOf('javascript:alert(1)'), null);
   assert.equal(productUrlOf('https://localhost'), null);
   assert.equal(productUrlOf('https://a.com/x y'), null);
 });
 
 test('선택 칸(예산 · 인스타 · 메모)은 비워도 통과', () => {
-  const r = validateGlobalRequest({ ...good, budget: '', instagram: '', memo: '' });
+  const r = validateGlobalRequest({ ...withItem({ budget: '' }), instagram: '', memo: '' });
   assert.equal(r.ok, true);
   assert.equal(r.payload.instagram, '');
 });
@@ -41,13 +85,17 @@ test('선택 칸(예산 · 인스타 · 메모)은 비워도 통과', () => {
 test('빈 신청서 — 필수 칸마다 사유, 선택 칸에는 없음', () => {
   const r = validateGlobalRequest({});
   assert.equal(r.ok, false);
-  assert.deepEqual(Object.keys(r.errors).sort(), ['consent', 'country', 'delivery', 'email', 'name', 'option', 'product', 'quantity']);
+  assert.deepEqual(Object.keys(r.errors).sort(), ['consent', 'country', 'delivery', 'email', 'itemCount', 'name']);
   assert.equal(r.payload, null);
+  // 화면의 처음 상태 — 빈 줄 하나(수량 칸만 1)
+  const one = validateGlobalRequest({ items: [{ product: '', option: '', quantity: '1', budget: '' }] });
+  assert.deepEqual(Object.keys(one.errors).sort(), ['consent', 'country', 'delivery', 'email', 'items', 'name']);
+  assert.deepEqual(Object.keys(one.errors.items[0]).sort(), ['option', 'product']);
 });
 
 test('수량은 1 ~ 10 정수만', () => {
-  for (const q of ['0', '11', '1.5', '-1', 'two', '']) assert.ok(validateGlobalRequest({ ...good, quantity: q }).errors.quantity, q);
-  for (const q of ['1', '10', 3]) assert.equal(validateGlobalRequest({ ...good, quantity: q }).ok, true, String(q));
+  for (const q of ['0', '11', '1.5', '-1', 'two', '']) assert.ok(validateGlobalRequest(withItem({ quantity: q })).errors.items[0].quantity, q);
+  for (const q of ['1', '10', 3]) assert.equal(validateGlobalRequest(withItem({ quantity: q })).ok, true, String(q));
 });
 
 test('이메일 · 인스타 아이디 · 받는 방법 모양 검사', () => {
@@ -100,8 +148,10 @@ test('해외 배송이면 방문 일정 · 파일을 보지 않고, 보내 온 �
 
 test('길이 제한을 넘으면 그 칸에 사유', () => {
   const L = GLOBAL_LIMITS;
-  const over = { product: L.product, option: L.option, budget: L.budget, country: L.country, name: L.name, memo: L.memo };
+  const over = { country: L.country, name: L.name, memo: L.memo };
   for (const [k, n] of Object.entries(over)) assert.ok(validateGlobalRequest({ ...good, [k]: 'x'.repeat(n + 1) }).errors[k], k);
+  const overItem = { product: L.product, option: L.option, budget: L.budget };
+  for (const [k, n] of Object.entries(overItem)) assert.ok(validateGlobalRequest(withItem({ [k]: 'x'.repeat(n + 1) })).errors.items[0][k], k);
 });
 
 test('동의하지 않으면 통과하지 않는다 · 봇 함정이 채워지면 spam', () => {
@@ -161,6 +211,8 @@ test('테스트 모드 — KREAM 신청과 다른 자리에 저장한다(관리�
   const rows = JSON.parse(storage.getItem(GLOBAL_STORAGE_KEY));
   assert.equal(rows.length, 1);
   assert.equal(rows[0].email, 'hana@example.com');
+  assert.equal(rows[0].items.length, 1); // 오더 하나에 줄이 그대로 담긴다
+  assert.equal(rows[0].items[0].quantity, 2);
   assert.equal(rows[0].source, 'demo');
   assert.equal(rows[0].proof, null);
 });
@@ -200,6 +252,18 @@ test('global.html — 영어 화면 · 본문 바로가기 · 푸터 다섯(지�
   assert.deepEqual(links.filter((l) => l.current).map((l) => l.href), ['global.html']);
   assert.match(html, /id="global-closed" hidden/);
   assert.match(html, /<div id="g-pickup" hidden>/);
+  // 상품 줄 — 틀(template) 하나 + 줄이 들어갈 자리 + 추가 버튼. 줄 칸에는 id 를 적지 않는다(줄마다 global.js 가 붙인다 — 겹치는 id 금지)
+  const tpl = html.match(/<template id="g-item-tpl">([\s\S]*?)<\/template>/)[1];
+  for (const name of ['product', 'option', 'quantity', 'budget']) {
+    assert.match(tpl, new RegExp(`<input name="${name}"`), name);
+    assert.match(tpl, new RegExp(`data-error-for="${name}"`), name);
+    assert.equal(html.split(`name="${name}"`).length - 1, 1, `${name} 은 틀 안에만`);
+  }
+  assert.doesNotMatch(tpl, /\sid="/);
+  assert.match(html, /<div id="g-items"><\/div>/);
+  assert.match(html, /<button type="button" class="btn btn-outline" id="g-add"/);
+  assert.match(html, /data-error-for="itemCount"/);
+  assert.match(html, /id="global-done-count"/);
   assert.doesNotMatch(html, /name="product"[^>]*inputmode="url"/); // iOS URL 자판에는 스페이스 키가 없다 — 상품 이름도 받는 칸
   for (const name of ['product', 'option', 'quantity', 'budget', 'delivery', 'visitFrom', 'visitTo', 'proof', 'country', 'name', 'email', 'instagram', 'memo', 'website', 'consent']) {
     assert.match(html, new RegExp(`name="${name}"`), name);

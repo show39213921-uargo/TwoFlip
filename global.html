@@ -41,7 +41,7 @@
     <section class="page-hero">
       <div class="wrap">
         <h1>Want something <em>from Korea?</em></h1>
-        <p class="lede">Send us the product link. We check if we can get it, then email you.</p>
+        <p class="lede">Send us product links, up to 10 in one request. We check which ones we can get, then email you.</p>
       </div>
     </section>
 
@@ -54,30 +54,43 @@
         </section>
 
         <form class="status-card" id="global-form" novalidate aria-label="Global request form">
-          <div class="field">
-            <label for="g-product">Product link or name</label>
-            <input id="g-product" name="product" type="text" spellcheck="false" maxlength="500" placeholder="https://… or brand and product name" required>
-            <p class="error" data-error-for="product" aria-live="polite"></p>
-          </div>
-
-          <div class="row-pair">
-            <div class="field">
-              <label for="g-option">Size / color</label>
-              <input id="g-option" name="option" type="text" maxlength="60" placeholder="M, 270, Black" required>
-              <p class="error" data-error-for="option" aria-live="polite"></p>
+          <!-- 상품 줄 — 신청 한 건에 여러 상품(12-31). 줄은 global.js 가 아래 틀(template)로 만든다: 첫 줄 하나 + 「Add another item」 -->
+          <div id="g-items"></div>
+          <template id="g-item-tpl">
+            <div class="g-item" role="group">
+              <div class="g-item-head">
+                <span class="g-item-title">Item 1</span>
+                <button type="button" class="btn btn-outline g-item-remove" hidden>Remove</button>
+              </div>
+              <div class="field">
+                <label>Product link or name</label>
+                <input name="product" type="text" spellcheck="false" maxlength="500" placeholder="https://… or brand and product name" required>
+                <p class="error" data-error-for="product" aria-live="polite"></p>
+              </div>
+              <div class="row-pair">
+                <div class="field">
+                  <label>Size / color</label>
+                  <input name="option" type="text" maxlength="60" placeholder="M, 270, Black" required>
+                  <p class="error" data-error-for="option" aria-live="polite"></p>
+                </div>
+                <div class="field">
+                  <label>Quantity</label>
+                  <input name="quantity" type="text" inputmode="numeric" maxlength="2" value="1" required>
+                  <p class="error" data-error-for="quantity" aria-live="polite"></p>
+                </div>
+              </div>
+              <div class="field">
+                <label>Maximum budget <span class="optional">Optional</span></label>
+                <input name="budget" type="text" maxlength="40" placeholder="e.g. USD 200">
+                <p class="hint">We will not buy above this amount.</p>
+                <p class="error" data-error-for="budget" aria-live="polite"></p>
+              </div>
             </div>
-            <div class="field">
-              <label for="g-quantity">Quantity</label>
-              <input id="g-quantity" name="quantity" type="text" inputmode="numeric" maxlength="2" value="1" required>
-              <p class="error" data-error-for="quantity" aria-live="polite"></p>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="g-budget">Maximum budget <span class="optional">Optional</span></label>
-            <input id="g-budget" name="budget" type="text" maxlength="40" placeholder="e.g. USD 200">
-            <p class="hint">We will not buy above this amount.</p>
-            <p class="error" data-error-for="budget" aria-live="polite"></p>
+          </template>
+          <div class="g-items-foot">
+            <button type="button" class="btn btn-outline" id="g-add" aria-describedby="g-items-hint">Add another item</button>
+            <p class="hint" id="g-items-hint">Up to 10 items in one request.</p>
+            <p class="error" data-error-for="itemCount" aria-live="polite"></p>
           </div>
 
           <div class="row-pair">
@@ -167,8 +180,9 @@
         <section class="status-card" id="global-done" role="status" tabindex="-1" hidden>
           <h2 class="st-title">Request received</h2>
           <p class="st-line">Request number <strong id="global-done-id" class="mono"></strong></p>
+          <p class="st-line" id="global-done-count"></p>
           <p class="st-line">We will check availability and email you.</p>
-          <button type="button" class="btn btn-outline btn-block" id="global-again">Request another product</button>
+          <button type="button" class="btn btn-outline btn-block" id="global-again">Make another request</button>
         </section>
       </div>
     </section>

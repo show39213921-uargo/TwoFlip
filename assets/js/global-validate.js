@@ -2,11 +2,13 @@
 // 실제 API 도 같은 규칙으로 다시 검증해야 한다 — 공개 페이지의 검증은 누구나 건너뛸 수 있다(docs/api-contract.md).
 //
 // KREAM 신청서(validate.js)와 다른 점: 상품은 주소든 이름이든 받는다 · 연락은 이메일(필수) + 인스타그램(선택) · 국가를 받는다.
+// 신청 한 건(오더)에 상품을 여러 줄 담는다(12-31) — items[] 의 줄마다 상품 · 옵션 · 수량 · 희망가. 받는 방법 · 연락처는 오더에 하나.
+// 사유도 줄마다 따로 준다: errors.items[i] = { product, option, quantity, budget }(문제없는 줄은 빈 객체), 줄 수 문제는 errors.itemCount.
 // 배송지 주소는 받지 않는다 — 견적을 확인한 뒤에 따로 받는다(신청 단계에서는 개인정보를 덜 모은다).
 // 한국에서 수령(pickup)이면 방문 일정(도착 · 출국 날짜)과 증빙 파일(항공권 · 예약 확인서)을 같이 받는다 —
 // 사 둔 뒤에 찾으러 오지 않는 일을 줄이려는 것(12-30 재영 결정). 파일은 payload 에 넣지 않고 전송 때 따로 붙인다.
 
-export const GLOBAL_LIMITS = { product: 500, option: 60, budget: 40, country: 56, name: 60, email: 120, instagram: 30, memo: 500, quantityMax: 10 };
+export const GLOBAL_LIMITS = { product: 500, option: 60, budget: 40, country: 56, name: 60, email: 120, instagram: 30, memo: 500, quantityMax: 10, itemsMax: 10 };
 export const DELIVERY = ['ship', 'pickup'];
 export const PROOF = { maxBytes: 5 * 1024 * 1024, types: ['application/pdf', 'image/jpeg', 'image/png'] };
 
@@ -37,6 +39,30 @@ export function productUrlOf(text) {
   } catch { return null; }
 }
 
+// 상품 한 줄 — { errors, item }. 사유가 하나라도 있으면 item 은 쓰지 않는다
+export function validateGlobalItem(input) {
+  const row = input && typeof input === 'object' ? input : {};
+  const errors = {};
+  const L = GLOBAL_LIMITS;
+
+  const product = str(row.product);
+  if (!product) errors.product = 'Please paste a product link or type the product name.';
+  else if (product.length > L.product) errors.product = `Please keep this under ${L.product} characters.`;
+
+  const option = str(row.option);
+  if (!option) errors.option = 'Please enter the size or color. (e.g. M, 270, Black)';
+  else if (option.length > L.option) errors.option = `Please keep this under ${L.option} characters.`;
+
+  const qRaw = str(row.quantity);
+  const quantity = /^\d{1,3}$/.test(qRaw) ? Number(qRaw) : NaN;
+  if (!(quantity >= 1 && quantity <= L.quantityMax)) errors.quantity = `Please enter a quantity from 1 to ${L.quantityMax}.`;
+
+  const budget = str(row.budget);
+  if (budget.length > L.budget) errors.budget = `Please keep this under ${L.budget} characters.`;
+
+  return { errors, item: { product, productUrl: productUrlOf(product), option, quantity, budget } };
+}
+
 export function validateGlobalRequest(input = {}, { today = new Date().toISOString().slice(0, 10) } = {}) {
   const errors = {};
   const L = GLOBAL_LIMITS;
@@ -44,20 +70,16 @@ export function validateGlobalRequest(input = {}, { today = new Date().toISOStri
   // 봇 함정 — 사람 눈엔 안 보이는 칸이 채워졌으면 봇으로 본다.
   if (str(input.website)) return { ok: false, spam: true, errors: {}, payload: null };
 
-  const product = str(input.product);
-  if (!product) errors.product = 'Please paste a product link or type the product name.';
-  else if (product.length > L.product) errors.product = `Please keep this under ${L.product} characters.`;
-
-  const option = str(input.option);
-  if (!option) errors.option = 'Please enter the size or color. (e.g. M, 270, Black)';
-  else if (option.length > L.option) errors.option = `Please keep this under ${L.option} characters.`;
-
-  const qRaw = str(input.quantity);
-  const quantity = /^\d{1,3}$/.test(qRaw) ? Number(qRaw) : NaN;
-  if (!(quantity >= 1 && quantity <= L.quantityMax)) errors.quantity = `Please enter a quantity from 1 to ${L.quantityMax}.`;
-
-  const budget = str(input.budget);
-  if (budget.length > L.budget) errors.budget = `Please keep this under ${L.budget} characters.`;
+  // 상품 줄 — 줄마다 검사하고, 사유는 줄 순서 그대로 돌려준다(화면이 그 줄 아래에 적는다)
+  const rows = Array.isArray(input.items) ? input.items : [];
+  const items = [];
+  if (rows.length < 1) errors.itemCount = 'Please add at least one item.';
+  else if (rows.length > L.itemsMax) errors.itemCount = `Please keep one request to ${L.itemsMax} items or fewer.`;
+  else {
+    const checked = rows.map(validateGlobalItem);
+    if (checked.some((c) => Object.keys(c.errors).length)) errors.items = checked.map((c) => c.errors);
+    for (const c of checked) items.push(c.item);
+  }
 
   const delivery = str(input.delivery);
   if (!DELIVERY.includes(delivery)) errors.delivery = 'Please choose how you want to receive it.';
@@ -100,7 +122,7 @@ export function validateGlobalRequest(input = {}, { today = new Date().toISOStri
   return {
     ok: true,
     errors,
-    payload: { product, productUrl: productUrlOf(product), option, quantity, budget, delivery, visitFrom, visitTo, country, name, email, instagram, memo, consent: true },
+    payload: { items, delivery, visitFrom, visitTo, country, name, email, instagram, memo, consent: true },
   };
 }
 

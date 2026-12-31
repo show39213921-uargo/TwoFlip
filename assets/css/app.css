@@ -656,4 +656,12 @@ textarea { resize: vertical; min-height: 88px; }
   width: 100%; font: inherit; font-size: var(--fs-strong); color: var(--ink); background: var(--surface-2);
   border: 1px solid var(--field-line, var(--line)); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); min-height: 44px;
 }
+/* 상품 줄(신청 한 건에 여러 상품) — 줄 사이는 선 하나로만 나눈다. 지우기 버튼은 누르는 자리 44px */
+.g-item + .g-item { border-top: 1px solid var(--line); padding-top: var(--sp-4); }
+.g-item-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 44px; margin-bottom: var(--sp-2); }
+.g-item-title { font-weight: 700; font-size: var(--fs-strong); }
+.g-item-remove { min-height: 44px; padding: 0 var(--sp-4); font-size: var(--fs-body); }
+.g-item-remove[hidden] { display: none; }
+.g-items-foot { margin-bottom: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.g-items-foot .btn { min-height: 44px; }
 @media (max-width: 560px) { .nav-global { display: none; } }

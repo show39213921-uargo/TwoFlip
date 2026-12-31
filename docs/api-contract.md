@@ -205,13 +205,16 @@ DB 저장일 때만 열린다 — 서버에 표(`twoflip_items`)가 아직 없�
 
 ### `POST /global/applications`
 
+**신청 한 건(오더)에 상품을 여러 줄 담는다 — 12-31.** 상품 · 옵션 · 수량 · 희망가는 `items[]` 의 줄마다 있고, 받는 방법 · 방문 일정 · 연락처는 오더에 하나다. 12-30 초안의 「오더에 상품 하나」 모양(`product` 등이 본문 맨 위)은 없앴다 — 백엔드가 아직 없어 옮길 데이터가 없다.
+
 | 필드 | 타입 | 규칙 |
 |---|---|---|
-| `product` | string | 1~500자. 상품 주소 또는 상품 이름(판매처를 가리지 않는다) |
-| `productUrl` | string \| null | `product` 가 `http(s)://` 주소일 때 정리한 값, 아니면 `null`. 서버는 `product` 로 다시 계산한다 |
-| `option` | string | 1~60자(사이즈 · 색상) |
-| `quantity` | number | 1~10 정수 |
-| `budget` | string | 0~40자. 희망가 상한(통화를 같이 적는 자유 입력) |
+| `items` | array | 1~10줄. 줄 순서를 그대로 저장한다 |
+| `items[].product` | string | 1~500자. 상품 주소 또는 상품 이름(판매처를 가리지 않는다) |
+| `items[].productUrl` | string \| null | `product` 가 `http(s)://` 주소일 때 정리한 값, 아니면 `null`. 서버는 `product` 로 다시 계산한다 |
+| `items[].option` | string | 1~60자(사이즈 · 색상) |
+| `items[].quantity` | number | 1~10 정수(그 줄 상품의 개수) |
+| `items[].budget` | string | 0~40자. 그 줄의 희망가 상한(통화를 같이 적는 자유 입력) |
 | `delivery` | string | `ship`(해외 배송) \| `pickup`(한국에서 수령) |
 | `visitFrom` · `visitTo` | string | `pickup` 일 때만 필수. `YYYY-MM-DD`, 출국이 도착보다 앞이면 안 되고 출국일이 오늘보다 앞이면 안 된다. `ship` 이면 빈 문자열 |
 | `country` | string | 2~56자 |
@@ -222,6 +225,8 @@ DB 저장일 때만 열린다 — 서버에 표(`twoflip_items`)가 아직 없�
 | `consent` | boolean | `true` 만 허용 |
 
 - 응답은 `POST /applications` 와 같다: `201 { id, status, receivedAt }` — `id` 가 없으면 화면은 접수됐다고 보이지 않는다. 실패는 `{ error: { code, message, fields } }`, **`message` · `fields` 는 영어로** 준다(이 페이지는 영어 화면).
+- 상품 줄의 사유는 `fields.items` 에 **줄 순서 그대로** 배열로 준다: `[{}, { "product": "…", "quantity": "…" }, {}]` — 문제없는 줄은 빈 객체(화면이 순서로 그 줄 아래에 적는다). 줄 수 문제(0줄 · 10줄 초과 · 배열 아님)는 `fields.itemCount` 에 한 문장.
+- 줄마다의 상태(확인 중 · 구할 수 있음 · 확보 등), 줄에서 계산하는 오더 상태, 픽업 장소 · 일정은 **아직 계약에 없다** — 백엔드 단계에서 정한다. 이번 변경은 받는 모양까지다.
 - 요청량 제한 · 봇 함정(`website`) · CORS 는 `POST /applications` 와 같은 기준.
 - **배송지 주소는 이 단계에서 받지 않는다** — 견적을 확인한 뒤에 따로 받는다. 저장하는 개인정보는 이름 · 이메일 · 국가 · 인스타그램 아이디, 그리고 한국에서 수령일 때의 방문 일정 · 증빙 파일.
 
