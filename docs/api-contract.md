@@ -197,11 +197,11 @@ DB 저장일 때만 열린다 — 서버에 표(`twoflip_items`)가 아직 없�
 - `PUT /admin/applications/{id}/contact` `{ kind: found | not_found }` → `{ application }` — 「연락 보냄」 시각을 남긴다. 신청 행에 `contact: { kind, at }` · `reply: { answer, at }`(없으면 null)이 붙는다.
 - `GET/PUT /admin/settings` 에 `replyHours`(1~168 정수, `null` · `''` = 없음).
 
-## 해외 고객 신청 — 12-31(백엔드 구현됨 · 신청서는 아직 닫힘)
+## 해외 고객 신청 — 12-31(백엔드 구현됨 · 신청서 열림, 밖에 알리기 전)
 
 해외 고객이 한국 상품을 신청하는 영어 페이지 `global.html`(`assets/js/global.js` · 검증 `assets/js/global-validate.js`).
-백엔드(`twoflip_backend` `src/Overseas/`)에 접수 주소와 관리자 주소가 올라갔다(12-31). 화면은 `assets/js/config.js` 의 `GLOBAL_OPEN = false` 인 동안 「Opening soon」 만 보이고 이 API 를 부르지 않는다(테스트 모드 `?demo=1` 은 이 브라우저에만 저장).
-`GLOBAL_OPEN` 은 저장 표(`twoflip_global_orders` · `twoflip_global_order_items`)를 만들고 배포 점검을 통과한 뒤에 켠다. 표가 없으면 아래 주소는 `503 global_unavailable` 을 준다.
+백엔드(`twoflip_backend` `src/Overseas/`)에 접수 주소와 관리자 주소가 올라갔다(12-31). `assets/js/config.js` 의 `GLOBAL_OPEN` 을 12-31 에 켰다 — 실제 DB 로 QA 하려는 것이고, 밖에는 아직 알리지 않았다(`global.html` 은 `noindex` 그대로). `false` 로 돌리면 「Opening soon」 만 보이고 이 API 를 부르지 않는다(테스트 모드 `?demo=1` 은 이 브라우저에만 저장).
+저장 표(`twoflip_global_orders` · `twoflip_global_order_items`)가 없으면 아래 주소는 `503 global_unavailable` 을 주고, 화면은 「Global requests are not open yet.」 을 보인다.
 
 ### `POST /global/applications`
 

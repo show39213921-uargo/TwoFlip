@@ -262,6 +262,9 @@ test('완료 · 닫힘 카드 — 문장은 제목처럼 왼쪽, 버튼 위에 �
   assert.match(css, /\.st-line \{ margin: 0; text-align: center;/); // 진행 상황 화면(status.html)은 그대로
 });
 
-test('해외 신청은 기본으로 닫혀 있다 — GLOBAL_OPEN 은 백엔드가 올라간 뒤에만 켠다', () => {
-  assert.match(readFileSync('assets/js/config.js', 'utf8'), /const GLOBAL_OPEN = false;/);
+test('해외 신청은 열려 있다(12-31) — 운영 모드에서만, 밖에 알리기 전이라 검색에서는 뺀 채로', () => {
+  const cfg = readFileSync('assets/js/config.js', 'utf8');
+  assert.match(cfg, /const GLOBAL_OPEN = true;/);
+  assert.match(cfg, /globalOpen: m\.mode === 'demo' \|\| \(GLOBAL_OPEN && m\.mode === 'api'\)/); // API 주소가 없는 배포(closed)에서는 열리지 않는다
+  assert.match(readFileSync('global.html', 'utf8'), /<meta name="robots" content="noindex/);
 });
