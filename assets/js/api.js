@@ -103,7 +103,19 @@ export function createApiClient({ baseUrl, fetchImpl = globalThis.fetch, timeout
     return r;
   }
 
-  return { submitApplication, submitGlobalApplication, preview, health, items, requestItem, cases, status, statusLookup, statusReply };
+  // 해외 신청 진행 상황(3단계) — 확인 링크 토큰 · 접수번호 + 이메일 · 줄별 답. auth = { t } 또는 { id, email }
+  // answers = [{ lineNo, answer: 'buy' | 'pass' }]. 토큰은 본문으로만(주소에 실으면 접속 로그에 남는다)
+  function globalStatus(t) {
+    return request('POST', '/global/status/view', { t: String(t || '') });
+  }
+  function globalStatusLookup(id, email) {
+    return request('POST', '/global/status/lookup', { id, email });
+  }
+  function globalStatusReply(auth, answers) {
+    return request('POST', '/global/status/reply', { ...auth, answers });
+  }
+
+  return { submitApplication, submitGlobalApplication, globalStatus, globalStatusLookup, globalStatusReply, preview, health, items, requestItem, cases, status, statusLookup, statusReply };
 }
 
 function fail(kind, message, status) {

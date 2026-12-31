@@ -50,6 +50,7 @@ dev/stamp.js               배포 때 CSS·JS 주소와 모듈 import 에 ?v=커
 404.html                   없는 주소 화면(GitHub Pages 가 어느 주소에서나 보여 줌 — 경로는 전부 / 로 시작)
 about.html                 소개 페이지 — 진행 순서 그림 3컷 · 누가 하나요 · 자주 묻는 질문(첫 페이지는 신청서만, 개편 A-2)
 shop.html                  바로 구매 페이지(신청 index.html 과 따로 — 헤더 「소개 · 바로 구매 · 신청하기」로 오간다)
+track.html                 해외 신청 진행 상황(영어 · 3단계) — 확인 링크(?t=) 또는 접수번호 + 이메일. 줄별 상태 · 알린 가격을 보고 「Available」 줄에 살지 말지 답한다
 global.html                해외 고객 신청 페이지(영어) — 상품 주소나 이름 · 옵션 · 수량 · 국가 · 이메일. config.js `GLOBAL_OPEN`(12-31 켬)이 false 면 「Opening soon」(테스트는 ?demo=1), 계약은 docs/api-contract.md 「해외 고객 신청」
 share/<이름>/              메뉴에 걸지 않고 주소로만 여는 문서(`/share/<이름>/`, 검색 제외) — 폴더에 index.html 과 그림을 같이 넣으면 배포된다. 레포가 공개라 개인정보는 넣지 않는다
 test/site-files.test.js    맨 위 페이지 · share 폴더가 배포 복사 목록(pages.yml)과 로컬 서버 공개 목록에 모두 있는지

@@ -225,9 +225,10 @@ DB 저장일 때만 열린다 — 서버에 표(`twoflip_items`)가 아직 없�
 | `consent` | boolean | `true` 만 허용 |
 
 - 응답은 `POST /applications` 와 같다: `201 { id, status, receivedAt }` — `id` 가 없으면 화면은 접수됐다고 보이지 않는다. 실패는 `{ error: { code, message, fields } }`, **`message` · `fields` 는 영어로** 준다(이 페이지는 영어 화면).
+- 서버에 `STATUS_SECRET` 이 있으면 응답에 `statusToken`(진행 상황 확인 링크 토큰)이 같이 온다 — 완료 카드의 「Track this request」가 `track.html?t={statusToken}` 로 간다. 없으면 조회 칸이 있는 `track.html` 로 간다.
 - 상품 줄의 사유는 `fields.items` 에 **줄 순서 그대로** 배열로 준다: `[{}, { "product": "…", "quantity": "…" }, {}]` — 문제없는 줄은 빈 객체(화면이 순서로 그 줄 아래에 적는다). 줄 수 문제(0줄 · 10줄 초과 · 배열 아님)는 `fields.itemCount` 에 한 문장.
 - 본문은 `application/json` 만 받는다(32KB 까지). `multipart/form-data` 는 `400 bad_json`.
-- 줄마다의 상태와 줄에서 계산하는 오더 상태는 아래 「관리자 — 해외 오더」에 있다. 픽업 장소 · 일정 · 고객 조회는 **아직 계약에 없다**.
+- 줄마다의 상태와 줄에서 계산하는 오더 상태는 아래 「관리자 — 해외 오더」에 있다. 고객 조회는 아래 「해외 신청 진행 상황」. 픽업 장소 · 일정은 **아직 계약에 없다**.
 - 요청량 제한은 같은 IP 10분 5회(KREAM 신청과 따로 센다). 봇 함정(`website`) · CORS 는 `POST /applications` 와 같은 기준.
 - **배송지 주소는 이 단계에서 받지 않는다** — 견적을 확인한 뒤에 따로 받는다. 저장하는 개인정보는 이름 · 이메일 · 국가 · 인스타그램 아이디, 그리고 한국에서 수령일 때의 방문 일정(날짜 둘).
 
@@ -240,13 +241,47 @@ DB 저장일 때만 열린다 — 서버에 표(`twoflip_items`)가 아직 없�
 - 받은 메일의 첨부를 서버 · 레포 · 메신저로 옮기지 않는다. 지우는 시점(수령 완료 · 취소 뒤 며칠)은 결정 대기.
 - 결정 대기: 가격 · 수수료 · 결제 수단 · 배송 가능 국가 — 정해질 때까지 화면에 적지 않는다.
 
+### 해외 신청 진행 상황(3단계 · 12-31)
+
+고객이 보는 화면 `track.html`(영어, `assets/js/global-status.js` · 화면 값 `global-status-view.js`). 로그인 없음. 문구는 영어. 응답은 캐시하지 않는다(`Cache-Control: no-store`).
+
+| | |
+|---|---|
+| `POST /global/status/view` | `{ t }` 확인 링크 토큰 — 주소가 아니라 본문으로만 보낸다(접속 로그에 남지 않게) |
+| `POST /global/status/lookup` | `{ id, email }` 접수번호 + 신청할 때 적은 이메일(대소문자 · 앞뒤 공백 무시) |
+| `POST /global/status/reply` | `{ t }` 또는 `{ id, email }` 에 `answers: [{ lineNo, answer }]` — `answer`: `buy` · `pass` |
+
+세 주소 모두 같은 모양을 돌려준다:
+
+```json
+{
+  "id": "go1a2b3c4d", "status": "quoted",
+  "counts": { "total": 2, "live": 2, "secured": 0, "handed": 0 },
+  "delivery": "pickup", "visitFrom": "2027-01-10", "visitTo": "2027-01-15", "receivedDate": "2026-12-31",
+  "items": [
+    { "lineNo": 1, "product": "…", "option": "M", "quantity": 2, "status": "available", "price": 18000 },
+    { "lineNo": 2, "product": "…", "option": "Black", "quantity": 1, "status": "checking", "price": null }
+  ]
+}
+```
+
+- **보내는 칸은 이것뿐이다.** 이름 · 이메일 · 인스타그램 · 고객 메모 · 구매처 · 사입가 · 줄 메모 · 운영자 메모 · 증빙 확인 여부 · 토큰은 보내지 않는다.
+- `price` 는 관리자가 적은 「알릴 가격」(원, 정수)이고, 줄 상태가 `available · confirmed · secured · handed` 일 때만 나간다. 그 전에는 적어 둔 값이 있어도 `null`. 화면은 「KRW 18,000」으로만 보인다 — 수수료 · 결제 방법은 결정 전이라 화면에 적지 않는다.
+- `receivedDate` 는 UTC 날짜다(고객이 어느 나라에 있는지 모른다).
+- **확인 링크** = `track.html?t={접수번호}.{서명 32자}`. 서명은 서버 비밀값으로 만들고 DB 에 남지 않는다. KREAM 신청 확인 링크와 서로 통하지 않는다. 기한은 오더가 **마지막으로 바뀐 뒤 90일**(지나면 `410 link_expired` — 접수번호 + 이메일로는 계속 본다). 화면은 토큰을 읽자마자 주소창에서 지우고 그 탭에만 둔다.
+- **조회 실패**는 없는 접수번호든 틀린 이메일이든 같은 `404 not_found`(어느 쪽이 틀렸는지 말하지 않는다). 같은 접수번호로 5번 틀리면 10분 동안 `429`. 같은 IP 는 10분 20번.
+- **답하기**는 `available`(구할 수 있음) 줄만. `buy` → 줄 상태 `confirmed`, `pass` → `declined`. 여러 줄을 한 번에 보내고, 일부 줄만 답해도 된다. 답할 수 없는 줄이 하나라도 섞이면 **아무 줄도 바꾸지 않고** `409 reply_not_open`. 모양이 틀리면(없는 줄 · 같은 줄 두 번 · `buy`/`pass` 아님) `422 invalid`.
+- 답을 바꾸는 길은 없다 — 고객이 이메일로 알리면 운영자가 줄 상태를 고친다. 답장 기한도 없다.
+- 표가 없으면 `503 global_unavailable`. 이 단계는 **표를 바꾸지 않는다**(답은 줄 상태로 남는다).
+- 테스트 모드(`?demo=1`)는 이 브라우저에 저장한 신청만 보이고, 줄은 모두 `requested` 라 답하기가 나오지 않는다. 확인 링크 토큰은 `{접수번호}.demo`.
+
 ### 관리자 — 해외 오더(12-31)
 
 로그인(`X-TwoFlip-Key`) 뒤에만. 읽기 전용 계정(`-reader`)은 `403 reader_only` — 이름 · 이메일이 든 목록이라 피드로 내보내지 않는다. 문구는 한국어.
 
 | | |
 |---|---|
-| `GET /admin/global/orders` | `{ orders[] }` 최신 300건 |
+| `GET /admin/global/orders` | `{ orders[] }` 최신 300건. 서버에 `STATUS_SECRET` 이 있으면 오더마다 `statusToken` — 관리자 화면이 고객 확인 링크(`track.html?t=…`)를 만들어 「링크 복사」로 내준다 |
 | `PATCH /admin/global/orders/{id}` | `{ adminMemo?, proofChecked? }` → `{ order }`. `proofChecked`: `true` = 지금 확인함, `false` = 지움 |
 | `DELETE /admin/global/orders/{id}` | 오더와 줄을 같이 삭제 → `{ ok: true }` |
 | `PATCH /admin/global/items/{itemId}` | `{ status?, source?, costPrice?, quotePrice?, note? }` → 그 줄이 든 `{ order }` |

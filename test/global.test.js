@@ -193,7 +193,7 @@ test('테스트 모드 — KREAM 신청과 다른 자리에 저장한다(관리�
   const storage = memoryStorage();
   const api = createLocalGlobalApi({ store: createLocalStore(storage, GLOBAL_STORAGE_KEY), now: () => Date.UTC(2026, 11, 30), newId: () => 'abcd1234' });
   const r = await api.submitGlobalApplication(validateGlobalRequest(good).payload);
-  assert.deepEqual(r.data, { id: 'abcd1234', status: 'received', receivedAt: '2026-12-30T00:00:00.000Z' });
+  assert.deepEqual(r.data, { id: 'abcd1234', status: 'received', receivedAt: '2026-12-30T00:00:00.000Z', statusToken: 'abcd1234.demo' });
   assert.equal(storage.getItem(STORAGE_KEY), null);
   const rows = JSON.parse(storage.getItem(GLOBAL_STORAGE_KEY));
   assert.equal(rows.length, 1);

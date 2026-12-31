@@ -38,6 +38,13 @@ const batchim = (word) => { const c = String(word).charCodeAt(String(word).lengt
 export const josaRo = (word) => (batchim(word) === 0 || batchim(word) === 8 ? '로' : '으로'); // ㄹ 받침도 「로」
 export const josaNeun = (word) => (batchim(word) === 0 ? '는' : '은');
 
+// 고객 확인 링크(3단계) — 서버가 오더마다 주는 statusToken 으로 만든다. 토큰이 없거나 모양이 다르면 빈 글(버튼을 그리지 않는다)
+export function customerLink(order, pageUrl) {
+  const t = order && order.statusToken;
+  if (typeof t !== 'string' || !/^[0-9a-z]{1,16}\.[A-Za-z0-9_-]{8,64}$/.test(t)) return '';
+  try { return new URL(`track.html?t=${encodeURIComponent(t)}`, pageUrl).href; } catch { return ''; }
+}
+
 export const ADMIN_GLOBAL_LIMITS = { adminMemo: 500, source: 120, note: 500, priceMax: 100000000 };
 
 // 「3줄 · 살 줄 2 · 확보 1」 — 살 줄이 전체와 같으면 줄이고, 확보 · 건넴은 있을 때만.
@@ -112,6 +119,8 @@ export const mailtoUrl = (email) => (typeof email === 'string' && /^[^\s@?&]+@[^
 // 안내 줄 문장 — 접수번호와 줄 번호만. 이름 · 이메일 · 상품 글자 · 가격은 넣지 않는다(화면 낭독기 · 어깨 너머)
 export const globalNotes = {
   lineStatus: (o, it, key) => `해외 신청 ${o.id} · ${it.lineNo}번 줄을 「${lineStatusLabel(key)}」${josaRo(lineStatusLabel(key))} 바꿨습니다.`,
+  linkCopied: (o) => `해외 신청 ${o.id} — 고객 확인 링크를 복사했습니다.`,
+  linkCopyFailed: (o) => `해외 신청 ${o.id} — 링크를 복사하지 못했습니다. 아래 주소를 길게 눌러 복사하세요.`,
   lineInvalid: (o, it) => `해외 신청 ${o.id} · ${it.lineNo}번 줄을 저장하지 않았습니다 — 칸 아래 안내를 확인해 주세요.`,
   lineSaved: (o, it) => `해외 신청 ${o.id} · ${it.lineNo}번 줄을 저장했습니다.`,
   lineNoChange: (o, it) => `해외 신청 ${o.id} · ${it.lineNo}번 줄은 바뀐 것이 없습니다.`,

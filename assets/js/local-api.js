@@ -2,6 +2,7 @@
 // KREAM 미리보기는 서버가 KREAM 을 읽어야 해서(브라우저는 CORS 로 못 읽는다) 테스트 모드에선 안내만 한다.
 
 import { viewOfRecord, WRONG } from './status-view.js';
+import { viewOfGlobalRecord } from './global-status-view.js';
 
 const randomId = () => {
   const a = new Uint8Array(4);
@@ -34,9 +35,26 @@ export function createLocalGlobalApi({ store, now = Date.now, newId = randomId }
     } catch (e) {
       return { ok: false, error: { kind: 'storage', message: e.message } };
     }
-    return { ok: true, data: { id: record.id, status: record.status, receivedAt: record.receivedAt } };
+    return { ok: true, data: { id: record.id, status: record.status, receivedAt: record.receivedAt, statusToken: `${record.id}.demo` } };
   }
-  return { submitGlobalApplication };
+
+  // 진행 상황(3단계) 테스트 모드 — 확인 링크는 「접수번호.demo」. 줄은 모두 「Received」로 보인다(운영자 처리가 없다), 답하기는 없다
+  const notFound = () => ({ ok: false, error: { kind: 'http', status: 404, code: 'not_found', message: 'We could not find a request with that number and email.' } });
+  const find = (id) => store.list().find((r) => r && r.id === id) || null;
+  async function globalStatus(t) {
+    const m = /^([0-9a-z]{1,16})\.demo$/.exec(String(t || ''));
+    const rec = m ? find(m[1]) : null;
+    return rec ? { ok: true, data: viewOfGlobalRecord(rec) } : notFound();
+  }
+  async function globalStatusLookup(id, email) {
+    const rec = find(String(id || '').trim().toLowerCase());
+    const same = rec && String(rec.email || '').trim().toLowerCase() === String(email || '').trim().toLowerCase();
+    return same ? { ok: true, data: viewOfGlobalRecord(rec) } : notFound();
+  }
+  async function globalStatusReply() {
+    return { ok: false, error: { kind: 'http', status: 409, code: 'reply_not_open', message: 'One of these items can no longer be answered. Please reload this page.' } };
+  }
+  return { submitGlobalApplication, globalStatus, globalStatusLookup, globalStatusReply };
 }
 
 // 진행 상황(4단계) 테스트 모드 — 확인 링크는 「접수번호.demo」, 샘플 접수번호 demo0001 · 뒤 4자리 0000(「찾았어요」 단계)

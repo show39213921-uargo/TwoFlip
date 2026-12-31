@@ -12,6 +12,7 @@ import { createApiClient } from './api.js';
 import { createLocalGlobalApi, GLOBAL_STORAGE_KEY } from './local-api.js';
 import { createLocalStore, browserStorage } from './local-store.js';
 import { validateGlobalRequest, globalErrorMessage, GLOBAL_LIMITS } from './global-validate.js';
+import { statusUrl } from './global-status-view.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('global-form');
@@ -169,6 +170,7 @@ form.addEventListener('submit', async (ev) => {
   $('global-done-id').textContent = res.data.id;
   const n = r.payload.items.length;
   $('global-done-count').textContent = n === 1 ? '1 item in this request.' : `${n} items in this request.`;
+  $('global-done-track').href = statusUrl(res.data.statusToken); // 토큰이 없으면(서버 설정 전) 조회 칸이 있는 페이지로
   const done = $('global-done');
   done.hidden = false;
   done.focus();
