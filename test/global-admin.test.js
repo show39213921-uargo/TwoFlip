@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   LINE_STATUSES, ORDER_STATUSES, lineStatusLabel, orderStatusLabel, deliveryLabel, countsText, visitText,
-  parsePrice, linePatch, adminMemoError, filterOrders, isOpenOrder, safeHttpUrl, instagramUrl, mailtoUrl, globalNotes,
+  parsePrice, linePatch, adminMemoError, josaRo, josaNeun, filterOrders, isOpenOrder, safeHttpUrl, instagramUrl, mailtoUrl, globalNotes,
 } from '../assets/js/global-admin-view.js';
 import { createAdminClient } from '../assets/js/admin-api.js';
 
@@ -32,7 +32,8 @@ test('줄 상태 9종 · 오더 상태 7종 — 백엔드(Overseas\\Stage)와 �
 test('개수 한 줄 — 살 줄이 전체와 같으면 줄이고, 확보 · 건넴은 있을 때만', () => {
   assert.equal(countsText({ total: 3, live: 3, secured: 0, handed: 0 }), '3줄');
   assert.equal(countsText({ total: 3, live: 2, secured: 1, handed: 0 }), '3줄 · 살 줄 2 · 확보 1');
-  assert.equal(countsText({ total: 2, live: 1, secured: 1, handed: 1 }), '2줄 · 살 줄 1 · 확보 1 · 건넴 1');
+  assert.equal(countsText({ total: 2, live: 1, secured: 1, handed: 1 }), '2줄 · 살 줄 1 · 건넴 1'); // 건넨 줄을 확보에 또 세지 않는다(1차 QA)
+  assert.equal(countsText({ total: 3, live: 3, secured: 3, handed: 1 }), '3줄 · 확보 2 · 건넴 1');
   assert.equal(countsText(null), '0줄');
 });
 
@@ -48,7 +49,8 @@ test('가격 칸 — 빈칸은 비움(null), 쉼표 · 「원」은 떼고, 정�
   assert.deepEqual(parsePrice('0'), { ok: true, value: 0 });
   assert.equal(parsePrice('100000000').ok, true);
   for (const bad of ['-1', '12.5', 'abc', '100000001', '1e3']) assert.equal(parsePrice(bad, '사입가').ok, false, bad);
-  assert.match(parsePrice('abc', '사입가').error, /^사입가/);
+  assert.match(parsePrice('abc', '사입가').error, /^사입가는 /); // 「사입가은」이 아니다(1차 QA)
+  assert.match(parsePrice('abc', '알릴 가격').error, /^알릴 가격은 /);
 });
 
 test('줄 고치기 — 바뀐 칸만 보낸다 · 가격을 비우면 null', () => {
@@ -95,7 +97,14 @@ test('안내 줄 문장 — 접수번호와 줄 번호만(이름 · 이메일 ·
     assert.match(t, /go00000001/);
     for (const secret of ['Aiko', 'aiko@', 'example.com', 'Lightstick', 'Japan']) assert.equal(t.includes(secret), false, `${secret} in ${t}`);
   }
-  assert.match(texts[0], /1번 줄을 「확보」/);
+  assert.match(texts[0], /1번 줄을 「확보」로 바꿨습니다/);
+  // 조사는 받침에 맞춘다(1차 QA — 「확보」으로 · 「고객이 사겠다」으로 가 나왔다)
+  const said = Object.fromEntries(LINE_STATUSES.map((s) => [s.key, globalNotes.lineStatus(o, o.items[0], s.key).match(/」(으로|로) /)[1]]));
+  assert.deepEqual(said, { requested: '으로', checking: '으로', available: '으로', unavailable: '으로', confirmed: '로', declined: '로', secured: '로', handed: '으로', canceled: '로' });
+  assert.equal(josaRo('서울'), '로');
+  assert.equal(josaNeun('메모'), '는');
+  assert.equal(josaNeun('ABC'), '는');
+  assert.match(globalNotes.lineInvalid(o, o.items[0]), /go00000001 · 1번 줄을 저장하지 않았습니다/);
 });
 
 test('관리자 API — 해외 오더 주소 넷, 키는 헤더로만', async () => {

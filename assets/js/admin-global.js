@@ -80,7 +80,7 @@ export function createGlobalView({ root, h, ext, getApi, onFail, onNotice = () =
       onclick: () => {
         const v = linePatch(it, Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.value])));
         for (const [k, el] of Object.entries(errs)) el.textContent = v.errors[k] || '';
-        if (!v.ok) return;
+        if (!v.ok) { onNotice('error', globalNotes.lineInvalid(o, it)); return; } // 앞선 「저장했습니다」가 위에 남지 않게(1차 QA). 다시 그리지 않는다 — 칸 아래 사유가 지워진다
         const clear = () => { for (const f of LINE_FIELDS) st.draft.delete(`i${it.id}:${f.key}`); };
         if (!v.changed) { clear(); onNotice('', globalNotes.lineNoChange(o, it)); render(); return; }
         call(getApi().patchGlobalItem(it.id, v.value), globalNotes.lineSaved(o, it)).then((r) => {
@@ -115,12 +115,14 @@ export function createGlobalView({ root, h, ext, getApi, onFail, onNotice = () =
       h('div', { class: 'sum-prod' },
         h('div', { class: 'cell-k clip' }, o.country, h('span', { class: 'mono rid', text: ` ${o.id}` })),
         h('div', { class: 'cell-v clip', text: o.name }),
-        h('div', { class: 'cell-s clip' }, `${deliveryLabel(o.delivery)}${visit ? ` · ${visit}` : ''}`,
-          o.delivery === 'pickup' ? h('span', { class: o.proofCheckedAt ? 'tag ok-tag' : 'tag warn', text: o.proofCheckedAt ? '증빙 확인' : '증빙 미확인' }) : null)),
+        h('div', { class: 'cell-s clip' }, `${deliveryLabel(o.delivery)}${visit ? ` · ${visit}` : ''}`)),
       h('div', { class: 'g-sum-count' },
         h('div', { class: 'cell-k', text: formatKst(o.receivedAt) }),
         h('div', { class: 'cell-s', text: countsText(o.counts) })),
-      h('span', { class: 'tag g-order-status', 'data-status': o.status, text: orderStatusLabel(o.status) }));
+      // 꼬리표는 잘리는 줄 밖에 둔다 — 375 에서 방문 일정이 길면 「증빙 미확인」이 잘려 안 보였다(1차 QA)
+      h('div', { class: 'g-sum-tags' },
+        o.delivery === 'pickup' ? h('span', { class: o.proofCheckedAt ? 'tag ok-tag' : 'tag warn', text: o.proofCheckedAt ? '증빙 확인' : '증빙 미확인' }) : null,
+        h('span', { class: 'tag g-order-status', 'data-status': o.status, text: orderStatusLabel(o.status) })));
 
     const det = h('details', { class: 'app-card global-card', 'data-id': o.id, open: st.open.has(o.id) }, summary, detail(o));
     det.addEventListener('toggle', () => { if (det.open) st.open.add(o.id); else st.open.delete(o.id); });
