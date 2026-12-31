@@ -4,7 +4,7 @@
 
 import {
   LINE_STATUSES, ORDER_STATUSES, orderStatusLabel, deliveryLabel, countsText, visitText,
-  linePatch, adminMemoError, filterOrders, isOpenOrder, safeHttpUrl, instagramUrl, mailtoUrl, globalNotes, ADMIN_GLOBAL_LIMITS,
+  linePatch, adminMemoError, filterOrders, isOpenOrder, safeHttpUrl, instagramUrl, mailtoUrl, globalNotes, customerLink, ADMIN_GLOBAL_LIMITS,
 } from './global-admin-view.js';
 import { formatKst } from './admin-view.js';
 import { formatWon } from './preview-view.js';
@@ -149,6 +149,20 @@ export function createGlobalView({ root, h, ext, getApi, onFail, onNotice = () =
         onclick: () => { const on = !o.proofCheckedAt; call(getApi().patchGlobalOrder(o.id, { proofChecked: on }), globalNotes.proof(o, on)); },
       })) : null;
 
+    // 고객 확인 링크(3단계) — 메일에 붙여 보낸다. 고객은 이 링크로 줄별 상태 · 알린 가격을 보고 살지 말지 답한다
+    const linkUrl = customerLink(o, location.href);
+    const link = h('div', { class: 'g-link' },
+      h('p', { class: 'muted' }, linkUrl ? '고객 확인 링크 — 메일에 붙여 보내세요. 고객이 줄별 상태와 「알릴 가격」을 보고, 「구할 수 있음」 줄에 살지 말지 답합니다.' : '고객 확인 링크를 아직 만들 수 없습니다(서버 설정 전). 고객은 접수번호와 이메일로 조회합니다.'),
+      linkUrl ? h('input', { type: 'text', readonly: 'readonly', class: 'g-link-url', value: linkUrl, 'aria-label': '고객 확인 링크', onfocus: (e) => e.currentTarget.select() }) : null,
+      linkUrl ? h('button', {
+        type: 'button', class: 'btn-sm', text: '링크 복사',
+        onclick: async () => {
+          let ok = false;
+          try { await navigator.clipboard.writeText(linkUrl); ok = true; } catch { /* 권한 없음 */ }
+          onNotice(ok ? '' : 'error', ok ? globalNotes.linkCopied(o) : globalNotes.linkCopyFailed(o));
+        },
+      }) : null);
+
     const mk = `o${o.id}:adminMemo`;
     const memo = keep(h('textarea', { rows: '2', maxlength: String(ADMIN_GLOBAL_LIMITS.adminMemo), 'aria-label': '운영자 메모', placeholder: '운영자 메모 · 고객에게 보이지 않습니다' }), mk);
     memo.value = st.draft.has(mk) ? st.draft.get(mk) : (o.adminMemo || '');
@@ -179,7 +193,7 @@ export function createGlobalView({ root, h, ext, getApi, onFail, onNotice = () =
     return h('div', { class: 'detail' },
       h('div', { class: 'panel full' }, h('h3', {}, h('span', { class: 'n', text: '01' }), `상품 줄 ${(o.items || []).length}개`),
         h('ol', { class: 'g-lines' }, ...(o.items || []).map((it) => lineRow(o, it)))),
-      h('div', { class: 'panel' }, h('h3', {}, h('span', { class: 'n', text: '02' }), '신청자'), who, proof),
+      h('div', { class: 'panel' }, h('h3', {}, h('span', { class: 'n', text: '02' }), '신청자'), who, proof, link),
       h('div', { class: 'panel' }, h('h3', {}, h('span', { class: 'n', text: '03' }), '운영자 메모'),
         h('div', { class: 'g-memo-box' }, memo, memoErr),
         h('div', { class: 'row-actions' }, memoSave),

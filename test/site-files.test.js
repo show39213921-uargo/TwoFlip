@@ -62,9 +62,9 @@ function footerLinks(html) {
   }));
 }
 
-test('푸터 메뉴를 가진 페이지는 고객 페이지 5개와 해외 신청 페이지다', () => {
+test('푸터 메뉴를 가진 페이지는 고객 페이지 5개와 해외 신청 · 해외 진행 상황 페이지다', () => {
   const withFooter = pages.filter((p) => /class="footer-nav"/.test(readFileSync(p, 'utf8'))).sort();
-  assert.deepEqual(withFooter, [...Object.keys(FOOTER_PAGES), 'global.html'].sort());
+  assert.deepEqual(withFooter, [...Object.keys(FOOTER_PAGES), 'global.html', 'track.html'].sort());
 });
 
 for (const [page, self] of Object.entries(FOOTER_PAGES)) {

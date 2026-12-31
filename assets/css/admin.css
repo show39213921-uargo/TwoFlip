@@ -344,6 +344,10 @@
 
 /* ── 해외 신청(admin-global.js) — 오더 카드 · 상품 줄 ───────────── */
 .global-card > summary { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; }
+.g-link { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.g-link p { margin: 0; }
+.g-link-url { width: 100%; min-width: 0; font: inherit; font-size: .8rem; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: transparent; color: inherit; }
+.g-link .btn-sm { justify-self: start; }
 .g-sum-tags { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 .g-sum-tags .tag { margin: 0; white-space: nowrap; }
 .g-order-status { margin: 0; font-size: .78rem; padding: 4px 9px; white-space: nowrap; }

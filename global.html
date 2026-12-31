@@ -173,6 +173,7 @@
           <div id="global-status" class="status" role="status" hidden></div>
           <!-- 가격 · 수수료 · 결제 수단은 결정 전이라 적지 않는다(새 약속 금지, 가이드 §6) -->
           <p class="status-note">We ask for your shipping address later, after you see the quote.</p>
+          <p class="status-note">Already sent a request? <a href="track.html">Track it here</a>.</p>
         </form>
 
         <section class="status-card" id="global-done" role="status" tabindex="-1" hidden>
@@ -180,6 +181,8 @@
           <p class="st-line">Request number <strong id="global-done-id" class="mono"></strong></p>
           <p class="st-line" id="global-done-count"></p>
           <p class="st-line">We will check availability and email you.</p>
+          <!-- 진행 상황(3단계) — 접수 응답에 확인 링크 토큰이 오면 그 링크로, 없으면 조회 칸으로 -->
+          <a class="btn btn-primary btn-block" id="global-done-track" href="track.html">Track this request</a>
           <button type="button" class="btn btn-outline btn-block" id="global-again">Make another request</button>
         </section>
       </div>

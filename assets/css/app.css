@@ -664,8 +664,33 @@ textarea { resize: vertical; min-height: 88px; }
 .g-item-remove[hidden] { display: none; }
 .g-items-foot { margin-bottom: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
 .g-items-foot .btn { min-height: 44px; }
+/* 해외 신청 진행 상황(track.html · 3단계) — 줄 목록 · 상태 꼬리표 · 줄별 답 */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.gs-result { display: grid; gap: var(--sp-4); }
+.gs-line { margin: 0; font-size: var(--fs-body); }
+.gs-items { list-style: none; margin: 0; padding: 0; display: grid; }
+.gs-item { display: grid; gap: var(--sp-1); padding: var(--sp-4) 0; border-top: 1px solid var(--line); }
+.gs-item:last-child { padding-bottom: 0; }
+.gs-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.gs-item-title { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.gs-item-detail { margin: 0; color: var(--ink-3); font-size: var(--fs-cap); overflow-wrap: anywhere; }
+.gs-item-price { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gs-tag { flex: none; padding: 2px 10px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--fs-cap); font-weight: 700; white-space: nowrap; color: var(--ink-2); }
+.gs-tag[data-tone="ask"] { border-color: var(--warn-line); color: var(--warn); }
+.gs-tag[data-tone="good"] { border-color: var(--ok); color: var(--ok); }
+.gs-tag[data-tone="off"] { color: var(--ink-3); border-style: dashed; }
+.gs-answer { margin: var(--sp-2) 0 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.gs-choice { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; }
+.gs-choice:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.gs-choice:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.gs-choice input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.gs-ask { display: grid; gap: var(--sp-2); }
+.gs-ask .error { margin: 0; }
+.gs-sent { margin: 0; font-weight: 700; }
+@media (max-width: 420px) { .gs-answer { grid-template-columns: 1fr; } }
 /* 해외 신청의 완료 · 닫힘 카드 — .st-line 은 진행 상황 화면(status.html)용이라 가운데 정렬 · 여백 0 이다.
    여기서는 제목과 같은 왼쪽에 맞추고, 문장 사이와 버튼 위에 여백을 둔다(문장과 버튼이 붙어 보였다) */
 #global-done .st-line, #global-closed .st-line { text-align: left; margin-top: var(--sp-2); }
+#global-done .btn + .btn { margin-top: var(--sp-2); }
 #global-done .btn { margin-top: var(--sp-5); }
 @media (max-width: 560px) { .nav-global { display: none; } }
